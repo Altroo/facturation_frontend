@@ -113,6 +113,7 @@ export type PurchaseFormValues = {
 	reference_paiement: string;
 	commentaire_paiement: string;
 	lignes: PurchaseLineValues[];
+	lignes_retirees?: number[];
 	reception_lignes: PurchaseReceiptLineValues[];
 	proforma_fournisseur_file: File | null;
 	titre_importation_file: File | null;

@@ -731,7 +731,7 @@ export const logisticsChangeProposal = (
 	const proposal = new FormData();
 	for (const [field, entry] of data.entries()) {
 		if (entry instanceof File) proposal.append(field, entry);
-		else if (field === 'lignes') changes[field] = JSON.parse(entry);
+		else if (field === 'lignes' || field === 'lignes_retirees') changes[field] = JSON.parse(entry);
 		else if (field === 'marques') {
 			const values = data.getAll(field) as string[];
 			changes[field] = values.length === 1 && values[0].startsWith('[') ? JSON.parse(values[0]) : values.map(Number);

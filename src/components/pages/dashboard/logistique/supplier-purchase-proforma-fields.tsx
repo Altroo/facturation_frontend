@@ -45,7 +45,7 @@ export default function SupplierPurchaseProformaFields({
 	checkbox,
 	hasAnomaly,
 }: SupplierPurchaseProformaFieldsProps) {
-	const validated = !!order?.is_proforma_step_complete;
+	const linesLocked = !!order?.is_proforma_step_complete && !order.workflow?.proforma_lines_editable;
 	return (
 		<>
 			<FormCard key="proforma" title="Proforma fournisseur" icon={<Description color="primary" />}>
@@ -78,8 +78,8 @@ export default function SupplierPurchaseProformaFields({
 			<FormCard key="lignes" title="Articles de la proforma fournisseur" icon={<Inventory color="primary" />}>
 				{full(
 					<Typography variant="body2" color="text.secondary">
-						{validated && !order.workflow?.proforma_lines_editable
-							? 'Les quantités et prix d’achat sont verrouillés.'
+						{linesLocked
+							? 'Les articles sont en lecture seule après l’engagement du paiement ou de la réception.'
 							: 'Renseignez les quantités et prix d’achat du document fournisseur.'}
 					</Typography>,
 				)}
@@ -112,6 +112,7 @@ export default function SupplierPurchaseProformaFields({
 											if (reason === 'input') setSearch(input);
 										}}
 										onChange={(_, entry) => {
+											if (entry && String(line.article) === entry.value) return;
 											const article = articles.find((item) => String(item.id) === entry?.value);
 											const updated = purchaseLineFromArticle(
 												article,
@@ -124,14 +125,14 @@ export default function SupplierPurchaseProformaFields({
 										onBlur={() => formik.setFieldTouched(`lignes.${index}.article`, true)}
 										helperText={errorFor(`lignes.${index}.article`)}
 										error={!!errorFor(`lignes.${index}.article`)}
-										disabled={disabled || validated}
+										disabled={disabled || linesLocked}
 										required
 										fullWidth
 										size="small"
 										theme={inputTheme}
 										startIcon={<Inventory fontSize="small" />}
 										endIcon={
-											!validated && (
+											!linesLocked && (
 												<Button
 													size="small"
 													variant="outlined"
@@ -145,7 +146,7 @@ export default function SupplierPurchaseProformaFields({
 										}
 										noOptionsText={loadingArticles ? 'Recherche en cours…' : 'Aucun article trouvé'}
 									/>
-									{!validated && (
+									{!linesLocked && (
 										<IconButton
 											size="small"
 											color="error"
@@ -198,7 +199,7 @@ export default function SupplierPurchaseProformaFields({
 							remises et les frais du document avant de valider.
 						</Alert>,
 					)}
-				{!validated &&
+				{!linesLocked &&
 					full(
 						<PrimaryLoadingButton
 							buttonText="Ajouter un article"

@@ -35,8 +35,11 @@ export function withPurchaseLines(
 					.filter(Boolean),
 			),
 		].join(', ');
+	const retained = new Set(lines.map((line) => line.id));
+	const removed = values.lignes.flatMap((line) => (line.id && !retained.has(line.id) ? [line.id] : []));
 	return {
 		...values,
+		lignes_retirees: [...(values.lignes_retirees ?? []), ...removed],
 		lignes: lines,
 		origine_marchandise:
 			!values.origine_marchandise || values.origine_marchandise === names(values.lignes, 'origin_name')

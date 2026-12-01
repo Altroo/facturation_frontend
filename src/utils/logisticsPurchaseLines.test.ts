@@ -49,3 +49,12 @@ it('does not carry a price into a different currency and restores the matching c
 	expect(mad.lignes[0].prix_achat).toBe('');
 	expect(purchaseLinesInCurrency(mad, 'EUR', [article]).lignes[0].prix_achat).toBe('20');
 });
+
+it('records only removed saved line IDs when replacing and removing articles', () => {
+	const original = { ...values, lignes: [{ ...line, id: 41 }, { ...line, id: 42 }] };
+	const replaced = withPurchaseLines(original, [line, original.lignes[1]]);
+	expect(replaced.lignes_retirees).toEqual([41]);
+	const removed = withPurchaseLines(replaced, [line]);
+	expect(removed.lignes_retirees).toEqual([41, 42]);
+	expect(withPurchaseLines(removed, []).lignes_retirees).toEqual([41, 42]);
+});

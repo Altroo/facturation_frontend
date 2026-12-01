@@ -697,7 +697,10 @@ it('prefills and proposes a revised total while installments are still unsubmitt
 	const total = screen.getByRole('textbox', { name: /Montant total fournisseur/ });
 	await waitFor(() => expect(total).toHaveValue('38\u202f888,89'));
 	expect(total).toBeEnabled();
-	expect(screen.queryByRole('button', { name: 'Ajouter un article' })).not.toBeInTheDocument();
+	expect(screen.getByRole('combobox', { name: /Article : référence et désignation/ })).toBeEnabled();
+	fireEvent.click(screen.getByRole('button', { name: 'Ajouter un article' }));
+	expect(screen.getAllByRole('combobox', { name: /Article : référence et désignation/ })).toHaveLength(2);
+	fireEvent.click(screen.getByRole('button', { name: 'Retirer l’article 2' }));
 	const price = screen.getByRole('textbox', { name: /Prix unitaire d’achat/ });
 	expect(price).toBeEnabled();
 	fireEvent.change(price, { target: { value: '38888,90' } });
@@ -714,6 +717,7 @@ it('prefills and proposes a revised total while installments are still unsubmitt
 		montant_proforma_fournisseur: '38888.89',
 		devise_proforma_fournisseur: 'EUR',
 		condition_achat: 'advance30_documentary70',
+		lignes_retirees: [],
 		lignes: [{ id: 41, article: 1, quantity: '1', prix_achat: '38888.9', expected_emplacement: null }],
 	});
 });

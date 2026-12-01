@@ -428,8 +428,11 @@ export default function SupplierPurchaseFormContent({
 							origine_marchandise: values.origine_marchandise,
 							nature_marchandise: values.nature_marchandise,
 							notes_ecarts_proforma: values.notes_ecarts_proforma,
-							...(!order?.is_proforma_step_complete || order.workflow?.proforma_lines_editable
+							...(!order?.is_proforma_step_complete ||
+							order.workflow?.proforma_lines_editable ||
+							JSON.stringify(values.lignes) !== JSON.stringify(formik.initialValues.lignes)
 								? {
+										...(order?.is_proforma_step_complete ? { lignes_retirees: values.lignes_retirees ?? [] } : {}),
 										lignes: values.lignes.map(({ id, article, quantity, prix_achat, expected_emplacement }) => ({
 											...(order?.is_proforma_step_complete ? { id } : {}),
 											article,

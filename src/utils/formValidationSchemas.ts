@@ -953,6 +953,7 @@ const formShape = z.object({
 	commentaire_paiement: z.string().default(''),
 	nom: z.string().default(''),
 	email_contact: z.string().default(''),
+	lignes_retirees: z.array(z.number().int().positive()).optional(),
 	lignes: z.array(
 		z.object({
 			article: z.number().nullable(),
