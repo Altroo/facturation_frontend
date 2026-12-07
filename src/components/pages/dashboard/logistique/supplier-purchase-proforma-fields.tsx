@@ -234,6 +234,20 @@ export default function SupplierPurchaseProformaFields({
 						<Payment fontSize="small" />,
 					),
 				)}
+				{order?.is_proforma_step_complete &&
+					!order.workflow?.proforma_condition_editable &&
+					full(
+						<Alert severity="info">
+							Les conditions d’achat sont verrouillées pour cet échéancier déjà renseigné ou engagé.
+						</Alert>,
+					)}
+				{order?.workflow?.proforma_condition_editable &&
+					formik.values.condition_achat !== order.condition_achat &&
+					full(
+						<Alert severity="info">
+							Les nouvelles conditions d’achat et leur échéancier seront appliqués après approbation.
+						</Alert>,
+					)}
 				{formik.values.condition_achat === 'advance100' &&
 					full(
 						<Alert severity={Number(formik.values.montant_proforma_fournisseur) >= 18000 ? 'error' : 'info'}>

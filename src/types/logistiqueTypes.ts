@@ -202,6 +202,7 @@ export type LogistiqueOrder = {
 		prochaine_action?: string;
 		preparation_possible?: boolean;
 		proforma_total_editable?: boolean;
+		proforma_condition_editable?: boolean;
 		proforma_lines_editable?: boolean;
 		raison_preparation?: string;
 		conditions?: { value: string; label: string }[];

@@ -68,7 +68,7 @@ export default function SupplierPurchaseFormFields({
 		mode === 'proforma' &&
 		order?.is_proforma_step_complete &&
 		(name === 'devise_proforma_fournisseur' ||
-			name === 'condition_achat' ||
+			(name === 'condition_achat' && !order.workflow?.proforma_condition_editable) ||
 			(name.startsWith('lignes.') && !order.workflow?.proforma_lines_editable) ||
 			(name === 'montant_proforma_fournisseur' && !order.workflow?.proforma_total_editable));
 	const placeholderFor = (name: string, label: string) =>
