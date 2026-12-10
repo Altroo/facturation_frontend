@@ -110,6 +110,7 @@ const StockListContent: FC<{ company_id: number; role: string }> = ({ company_id
 		},
 		{
 			field: 'physical_quantity',
+			valueFormatter: (_value, row) => formatNumberWithSpaces(row.physical_quantity, 3),
 			headerName: 'Physique',
 			type: 'number',
 			minWidth: 92,
@@ -121,6 +122,7 @@ const StockListContent: FC<{ company_id: number; role: string }> = ({ company_id
 		},
 		{
 			field: 'reserved_quantity',
+			valueFormatter: (_value, row) => formatNumberWithSpaces(row.reserved_quantity, 3),
 			headerName: 'Réservé',
 			type: 'number',
 			minWidth: 92,
@@ -135,6 +137,7 @@ const StockListContent: FC<{ company_id: number; role: string }> = ({ company_id
 		},
 		{
 			field: 'available_quantity',
+			valueFormatter: (_value, row) => formatNumberWithSpaces(row.available_quantity, 3),
 			headerName: 'Disponible',
 			type: 'number',
 			minWidth: 105,
@@ -152,6 +155,7 @@ const StockListContent: FC<{ company_id: number; role: string }> = ({ company_id
 		},
 		{
 			field: 'incoming_quantity',
+			valueFormatter: (_value, row) => formatNumberWithSpaces(row.incoming_quantity, 3),
 			headerName: 'Entrant',
 			type: 'number',
 			minWidth: 90,
@@ -166,6 +170,7 @@ const StockListContent: FC<{ company_id: number; role: string }> = ({ company_id
 		},
 		{
 			field: 'projected_quantity',
+			valueFormatter: (_value, row) => formatNumberWithSpaces(row.projected_quantity, 3),
 			headerName: 'Projeté',
 			type: 'number',
 			minWidth: 90,
@@ -177,6 +182,7 @@ const StockListContent: FC<{ company_id: number; role: string }> = ({ company_id
 		},
 		{
 			field: 'stock_state',
+			valueFormatter: (_value, row) => stateLabel(row.stock_state),
 			headerName: 'État',
 			minWidth: 135,
 			flex: 1.1,

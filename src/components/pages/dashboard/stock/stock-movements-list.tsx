@@ -87,6 +87,7 @@ const StockMovementsContent: FC<{ company_id: number }> = ({ company_id }) => {
 		{ field: 'emplacement_name', headerName: 'Emplacement', minWidth: 135, flex: 0.9 },
 		{
 			field: 'movement_type',
+			valueFormatter: (_value, row) => row.movement_type_display,
 			headerName: 'Type',
 			minWidth: 120,
 			flex: 0.8,
@@ -102,6 +103,7 @@ const StockMovementsContent: FC<{ company_id: number }> = ({ company_id }) => {
 		},
 		{
 			field: 'quantity',
+			valueFormatter: (_value, row) => (Number(row.quantity) > 0 ? '+' : '') + formatNumberWithSpaces(row.quantity, 3),
 			headerName: 'Quantité',
 			type: 'number',
 			minWidth: 100,
@@ -122,6 +124,7 @@ const StockMovementsContent: FC<{ company_id: number }> = ({ company_id }) => {
 		},
 		{
 			field: 'balance_after',
+			valueFormatter: (_value, row) => formatNumberWithSpaces(row.balance_after, 3),
 			headerName: 'Stock après',
 			type: 'number',
 			minWidth: 110,
@@ -137,6 +140,7 @@ const StockMovementsContent: FC<{ company_id: number }> = ({ company_id }) => {
 		{ field: 'note', headerName: 'Motif / source', minWidth: 155, flex: 1.1 },
 		{
 			field: 'date_created',
+			valueFormatter: (_value, row) => formatDate(row.date_created).split(',')[0],
 			headerName: 'Date',
 			minWidth: 145,
 			flex: 0.9,

@@ -1,5 +1,6 @@
 'use client';
 
+import { ExportableDataGrid } from '@/components/shared/gridExport/exportableDataGrid';
 import {
 	extractApiErrorMessage,
 	formatDate,
@@ -34,7 +35,7 @@ import {
 	Person as PersonIcon,
 	ReceiptLong as ReceiptLongIcon,
 } from '@mui/icons-material';
-import { DataGrid, type GridColDef } from '@mui/x-data-grid';
+import { type GridColDef } from '@mui/x-data-grid';
 import { frFR } from '@mui/x-data-grid/locales';
 import ActionModals from '@/components/htmlElements/modals/actionModal/actionModals';
 import ApiAlert from '@/components/formikElements/apiLoading/apiAlert/apiAlert';
@@ -108,6 +109,7 @@ const StockReceiptView: FC<StockReceiptViewProps> = ({ session, company_id, id }
 		{ field: 'emplacement_name', headerName: 'Emplacement', minWidth: 190, flex: 1 },
 		{
 			field: 'quantity',
+			valueFormatter: (_value, row) => formatNumberWithSpaces(row.quantity, 3),
 			headerName: 'Quantité reçue',
 			type: 'number',
 			minWidth: 150,
@@ -300,7 +302,7 @@ const StockReceiptView: FC<StockReceiptViewProps> = ({ session, company_id, id }
 										</Typography>
 									</Stack>
 									<Divider sx={{ mb: { xs: 1.5, md: 2 } }} />
-									<DataGrid
+									<ExportableDataGrid
 										rows={receipt.lines}
 										columns={columns}
 										disableRowSelectionOnClick

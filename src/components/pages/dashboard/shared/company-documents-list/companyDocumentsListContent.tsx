@@ -451,6 +451,7 @@ function CompanyDocumentsListContent<TDocument extends DocumentListClass>(
 			},
 			{
 				field: 'statut',
+				valueFormatter: (value: string) => getStatutLabel(value || '', t) || '-',
 				headerName: t.documentList.colStatut,
 				flex: 0.8,
 				minWidth: 100,
@@ -471,6 +472,7 @@ function CompanyDocumentsListContent<TDocument extends DocumentListClass>(
 			},
 			{
 				field: 'total_ttc_apres_remise',
+				valueFormatter: (_value, row) => formatNumberWithSpaces(row.total_ttc_apres_remise, 2) + ' ' + (row.devise || 'MAD'),
 				headerName: t.documentList.colTotalTTC,
 				flex: 1.3,
 				minWidth: 130,
@@ -511,6 +513,7 @@ function CompanyDocumentsListContent<TDocument extends DocumentListClass>(
 			},
 			{
 				field: config.columns.dateField as string,
+				valueFormatter: (value: string | null) => formatDate(value).split(',')[0],
 				headerName: config.columns.dateHeaderName,
 				flex: 1,
 				minWidth: 110,

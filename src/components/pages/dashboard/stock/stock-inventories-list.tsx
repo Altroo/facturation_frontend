@@ -81,6 +81,7 @@ const StockInventoriesContent: FC<{ company_id: number; role: string }> = ({ com
 		{ field: 'emplacement_name', headerName: 'Emplacement', minWidth: 150, flex: 1.1 },
 		{
 			field: 'counted_lines',
+			valueFormatter: (_value, row: InventorySession) => row.lines.map((line) => line.article_reference + ': ' + formatNumberWithSpaces(line.counted_quantity, 3)).join(', '),
 			headerName: 'Comptage',
 			minWidth: 170,
 			flex: 1.3,
@@ -96,6 +97,7 @@ const StockInventoriesContent: FC<{ company_id: number; role: string }> = ({ com
 		},
 		{
 			field: 'differences',
+			valueFormatter: (_value, row: InventorySession) => row.lines.map((line) => line.article_reference + ': ' + formatNumberWithSpaces(line.difference, 3)).join(', '),
 			headerName: 'Écarts',
 			minWidth: 170,
 			flex: 1.3,
@@ -118,6 +120,7 @@ const StockInventoriesContent: FC<{ company_id: number; role: string }> = ({ com
 		},
 		{
 			field: 'status',
+			valueFormatter: (_value, row) => inventoryStatusLabel(row.status),
 			headerName: 'Statut',
 			minWidth: 115,
 			flex: 0.9,
@@ -133,6 +136,7 @@ const StockInventoriesContent: FC<{ company_id: number; role: string }> = ({ com
 		},
 		{
 			field: 'date_created',
+			valueFormatter: (value: string | null) => formatDate(value).split(',')[0],
 			headerName: 'Date',
 			minWidth: 155,
 			flex: 1.2,

@@ -1,5 +1,6 @@
 'use client';
 
+import { ExportableDataGrid } from '@/components/shared/gridExport/exportableDataGrid';
 import { extractApiErrorMessage, formatDate, formatNumberWithSpaces, listReturnUrl } from '@/utils/helpers';
 import { type FC, isValidElement } from 'react';
 import { useRouter } from 'next/navigation';
@@ -26,7 +27,7 @@ import {
 	Person as PersonIcon,
 	Warehouse as WarehouseIcon,
 } from '@mui/icons-material';
-import { DataGrid, type GridColDef } from '@mui/x-data-grid';
+import { type GridColDef } from '@mui/x-data-grid';
 import { frFR } from '@mui/x-data-grid/locales';
 import ApiProgress from '@/components/formikElements/apiLoading/apiProgress/apiProgress';
 import NavigationBar from '@/components/layouts/navigationBar/navigationBar';
@@ -92,6 +93,7 @@ const StockInventoryView: FC<StockInventoryViewProps> = ({ session, company_id, 
 		{ field: 'article_designation', headerName: 'Désignation', minWidth: 240, flex: 1.5 },
 		{
 			field: 'expected_quantity',
+			valueFormatter: (_value, row) => formatNumberWithSpaces(row.expected_quantity, 3),
 			headerName: 'Quantité attendue',
 			type: 'number',
 			minWidth: 160,
@@ -105,6 +107,7 @@ const StockInventoryView: FC<StockInventoryViewProps> = ({ session, company_id, 
 		},
 		{
 			field: 'counted_quantity',
+			valueFormatter: (_value, row) => formatNumberWithSpaces(row.counted_quantity, 3),
 			headerName: 'Quantité comptée',
 			type: 'number',
 			minWidth: 160,
@@ -116,6 +119,7 @@ const StockInventoryView: FC<StockInventoryViewProps> = ({ session, company_id, 
 		},
 		{
 			field: 'difference',
+			valueFormatter: (_value, row) => (Number(row.difference) > 0 ? '+' : '') + formatNumberWithSpaces(row.difference, 3),
 			headerName: 'Écart',
 			type: 'number',
 			minWidth: 130,
@@ -273,7 +277,7 @@ const StockInventoryView: FC<StockInventoryViewProps> = ({ session, company_id, 
 									</Stack>
 									<Divider sx={{ mb: 3 }} />
 									<Box sx={{ height: '100%' }}>
-										<DataGrid
+										<ExportableDataGrid
 											rows={inventory.lines}
 											columns={columns}
 											showToolbar={true}

@@ -291,6 +291,7 @@ const CompaniesListClient: FC<SessionProps> = ({ session }: SessionProps) => {
 		},
 		{
 			field: 'nbr_employe',
+			valueFormatter: (value: string) => localNbrEmployeFilterOptions.find((option) => option.value === value)?.label ?? value,
 			headerName: t.companies.colEmployes,
 			flex: 0.8,
 			minWidth: 100,
@@ -312,6 +313,7 @@ const CompaniesListClient: FC<SessionProps> = ({ session }: SessionProps) => {
 		},
 		{
 			field: 'date_created',
+			valueFormatter: (value: string | null) => formatDate(value),
 			headerName: t.common.dateCreation,
 			flex: 1.5,
 			minWidth: 150,

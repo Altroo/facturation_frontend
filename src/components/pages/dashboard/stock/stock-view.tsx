@@ -137,6 +137,7 @@ const StockView: FC<StockViewProps> = ({ session, company_id, id }) => {
 	const columns = [
 		{
 			field: 'date_created',
+			valueFormatter: (_value, row) => formatDate(row.date_created),
 			headerName: 'Date',
 			minWidth: 190,
 			flex: 1.2,
@@ -149,6 +150,7 @@ const StockView: FC<StockViewProps> = ({ session, company_id, id }) => {
 		},
 		{
 			field: 'movement_type',
+			valueFormatter: (_value, row) => row.movement_type_display,
 			headerName: 'Type',
 			minWidth: 150,
 			flex: 0.9,
@@ -164,6 +166,7 @@ const StockView: FC<StockViewProps> = ({ session, company_id, id }) => {
 		},
 		{
 			field: 'quantity',
+			valueFormatter: (_value, row) => (Number(row.quantity) > 0 ? '+' : '') + formatNumberWithSpaces(row.quantity, 3),
 			headerName: 'Quantité',
 			type: 'number',
 			minWidth: 120,
@@ -179,6 +182,7 @@ const StockView: FC<StockViewProps> = ({ session, company_id, id }) => {
 		},
 		{
 			field: 'balance_after',
+			valueFormatter: (_value, row) => formatNumberWithSpaces(row.balance_after, 3),
 			headerName: 'Stock après',
 			type: 'number',
 			minWidth: 130,

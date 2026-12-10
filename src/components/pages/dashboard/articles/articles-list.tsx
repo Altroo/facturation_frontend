@@ -466,6 +466,7 @@ const FormikContent: FC<FormikContentProps> = (props: FormikContentProps) => {
 		},
 		{
 			field: 'type_article',
+			valueFormatter: (value: string) => value === 'Produit' ? t.articles.typeProduit : value === 'Service' ? t.articles.typeService : value,
 			headerName: t.articles.colType,
 			flex: 0.9,
 			minWidth: 90,
@@ -501,6 +502,7 @@ const FormikContent: FC<FormikContentProps> = (props: FormikContentProps) => {
 			? [
 					{
 						field: 'available_quantity',
+						valueFormatter: (_value: unknown, row: ArticleClass) => row.type_article === 'Service' ? '—' : formatNumberWithSpaces(row.available_quantity, 3),
 						headerName: 'Stock disponible',
 						flex: 1,
 						minWidth: 125,
@@ -522,6 +524,7 @@ const FormikContent: FC<FormikContentProps> = (props: FormikContentProps) => {
 			: []),
 		{
 			field: 'prix_achat',
+			valueFormatter: (_value: unknown, row: ArticleClass) => formatNumberWithSpaces(row.prix_achat, 2) + ' ' + (usesForeignCurrency ? row.devise_prix_achat : 'MAD'),
 			headerName: t.articles.colPrixAchat,
 			flex: 1,
 			minWidth: 100,
@@ -547,6 +550,7 @@ const FormikContent: FC<FormikContentProps> = (props: FormikContentProps) => {
 		},
 		{
 			field: 'prix_vente',
+			valueFormatter: (_value: unknown, row: ArticleClass) => formatNumberWithSpaces(row.prix_vente, 2) + ' ' + (usesForeignCurrency ? row.devise_prix_vente : 'MAD'),
 			headerName: isNectarCompany ? t.articles.colPrixHT : t.articles.colPrixVente,
 			flex: 1,
 			minWidth: 100,
@@ -572,6 +576,7 @@ const FormikContent: FC<FormikContentProps> = (props: FormikContentProps) => {
 		},
 		{
 			field: 'prix_ttc',
+			valueFormatter: (_value: unknown, row: ArticleClass) => formatNumberWithSpaces(calculateNectarPrixTTC(row.prix_vente, row.tva), 2) + ' ' + (usesForeignCurrency ? row.devise_prix_vente : 'MAD'),
 			headerName: t.articles.colPrixTTC,
 			flex: 1,
 			minWidth: 110,
@@ -599,6 +604,7 @@ const FormikContent: FC<FormikContentProps> = (props: FormikContentProps) => {
 		},
 		{
 			field: 'date_created',
+			valueFormatter: (value: string | null) => formatDate(value),
 			headerName: t.common.dateCreation,
 			flex: 1.4,
 			minWidth: 140,

@@ -66,6 +66,7 @@ const createFactureAvoirListConfig = (t: TranslationDictionary): DocumentListCon
 	getExtraColumns: ({ router, companyId }) => [
 		{
 			field: 'facture_origine_numero',
+			valueFormatter: (value: string | null, row) => row.facture_origine && value ? String(value) : t.facturesAvoir.freeOriginLabel,
 			headerName: t.facturesAvoir.colFactureOrigine,
 			flex: 1.2,
 			minWidth: 150,

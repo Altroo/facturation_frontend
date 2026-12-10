@@ -350,6 +350,7 @@ const FormikContent: FC<FormikContentProps> = (props: FormikContentProps) => {
 		},
 		{
 			field: 'mode_reglement_name',
+			valueFormatter: (value: string) => value || '-',
 			headerName: t.reglements.colModeReglement,
 			flex: 1.2,
 			minWidth: 120,
@@ -363,6 +364,7 @@ const FormikContent: FC<FormikContentProps> = (props: FormikContentProps) => {
 		},
 		{
 			field: 'montant',
+			valueFormatter: (_value, row) => formatNumberWithSpaces(row.montant, 2) + ' ' + (row.devise || 'MAD'),
 			headerName: t.reglements.colMontant,
 			flex: 1,
 			minWidth: 100,
@@ -388,6 +390,7 @@ const FormikContent: FC<FormikContentProps> = (props: FormikContentProps) => {
 		},
 		{
 			field: 'date_reglement',
+			valueFormatter: (value: string | null) => formatDate(value),
 			headerName: t.reglements.colDateReglement,
 			flex: 1.5,
 			minWidth: 150,
@@ -405,6 +408,7 @@ const FormikContent: FC<FormikContentProps> = (props: FormikContentProps) => {
 		},
 		{
 			field: 'statut',
+			valueFormatter: (value: string) => value === 'Valide' ? t.reglements.statusValide : t.reglements.statusAnnule,
 			headerName: t.reglements.colStatut,
 			flex: 0.8,
 			minWidth: 100,

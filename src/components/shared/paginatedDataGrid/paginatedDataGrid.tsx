@@ -1,11 +1,12 @@
 'use client';
 
+import { ExportableDataGrid } from '@/components/shared/gridExport/exportableDataGrid';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Badge, Box, Button, CircularProgress, Stack, Typography } from '@mui/material';
 import { ThemeProvider } from '@/providers/scopedThemeProvider';
 import { FilterList as FilterListIcon, ViewColumn as ViewColumnIcon } from '@mui/icons-material';
 import type { GridFilterModel, GridRowId, GridRowSelectionModel } from '@mui/x-data-grid';
-import { ColumnsPanelTrigger, DataGrid, GridLogicOperator, GridSlotProps, ToolbarButton } from '@mui/x-data-grid';
+import { ColumnsPanelTrigger, GridLogicOperator, GridSlotProps, ToolbarButton } from '@mui/x-data-grid';
 import { frFR } from '@mui/x-data-grid/locales';
 import { getDefaultTheme } from '@/utils/themes';
 import ApiProgress from '@/components/formikElements/apiLoading/apiProgress/apiProgress';
@@ -388,7 +389,7 @@ const PaginatedDataGrid = <T,>({
 								</Box>
 							)}
 
-							<DataGrid
+							<ExportableDataGrid
 								rows={rows}
 								columns={columns}
 								loading={isLoading}

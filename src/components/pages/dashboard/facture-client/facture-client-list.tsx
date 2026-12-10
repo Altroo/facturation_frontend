@@ -56,6 +56,7 @@ const createPaymentStatusColumn = (t: TranslationDictionary): GridColDef => {
 
 	return {
 		field: 'statut_paiement',
+		valueFormatter: (value: string) => (options.find((option) => option.value === value) ?? unpaid).label,
 		headerName: t.facturesClient.colStatutPaiement,
 		flex: 0.9,
 		minWidth: 145,
@@ -140,6 +141,7 @@ const createFactureClientListConfig = (t: TranslationDictionary): DocumentListCo
 	getExtraColumns: () => [
 		{
 			field: 'nombre_paiements',
+			valueFormatter: (value: number | null) => value ?? 0,
 			headerName: t.facturesClient.colNombrePaiements,
 			flex: 0.65,
 			minWidth: 100,
@@ -147,6 +149,7 @@ const createFactureClientListConfig = (t: TranslationDictionary): DocumentListCo
 		},
 		{
 			field: 'total_paye',
+			valueFormatter: (_value, row) => formatNumberWithSpaces(row.total_paye ?? 0, 2) + ' ' + (row.devise || 'MAD'),
 			headerName: t.facturesClient.colTotalPaye,
 			flex: 0.85,
 			minWidth: 115,
@@ -162,6 +165,7 @@ const createFactureClientListConfig = (t: TranslationDictionary): DocumentListCo
 		createPaymentStatusColumn(t),
 		{
 			field: 'reste_a_payer',
+			valueFormatter: (_value, row) => formatNumberWithSpaces(row.reste_a_payer ?? 0, 2) + ' ' + (row.devise || 'MAD'),
 			headerName: t.facturesClient.colResteAPayer,
 			flex: 0.85,
 			minWidth: 115,

@@ -1,11 +1,11 @@
 'use client';
 
+import { ExportableDataGrid } from '@/components/shared/gridExport/exportableDataGrid';
 import { useState, type FC, type ChangeEvent } from 'react';
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Typography } from '@mui/material';
 import { Add as AddIcon, InfoOutlined as InfoIcon } from '@mui/icons-material';
 import type { ArticleClass } from '@/models/classes';
 import {
-	DataGrid,
 	GridColDef,
 	GridFilterModel,
 	GridPaginationModel,
@@ -122,6 +122,7 @@ const AddArticleModal: FC<AddArticleModalProps> = ({
 	const columns: GridColDef[] = [
 		{
 			field: 'status',
+			valueFormatter: (value: string | null) => value ?? t.addArticleModal.statusNew,
 			headerName: t.addArticleModal.statusHeader,
 			flex: 0.8,
 			minWidth: 110,
@@ -231,6 +232,7 @@ const AddArticleModal: FC<AddArticleModalProps> = ({
 		},
 		{
 			field: 'available_quantity',
+			valueFormatter: (_value: unknown, row: (typeof rows)[number]) => new Intl.NumberFormat(language === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits: 3 }).format(Number(row.available_quantity ?? 0)) + ' ' + t.addArticleModal.stockAvailableShort,
 			headerName: t.addArticleModal.colStock,
 			description: t.addArticleModal.stockAvailableHelp,
 			type: 'number' as const,
@@ -281,6 +283,7 @@ const AddArticleModal: FC<AddArticleModalProps> = ({
 		},
 		{
 			field: 'prix_achat',
+			valueFormatter: (_value: unknown, row: (typeof rows)[number]) => formatNumberWithSpaces(row.prix_achat ?? 0, 2) + ' ' + (row.devise_prix_achat || 'MAD'),
 			headerName: t.addArticleModal.colPrixAchat,
 			flex: 1,
 			minWidth: 110,
@@ -300,6 +303,7 @@ const AddArticleModal: FC<AddArticleModalProps> = ({
 		},
 		{
 			field: 'prix_vente',
+			valueFormatter: (_value: unknown, row: (typeof rows)[number]) => formatNumberWithSpaces(row.prix_vente ?? 0, 2) + ' ' + (row.devise_prix_vente || 'MAD'),
 			headerName: disableRemise ? t.documentForm.colPrixUnitaire : t.addArticleModal.colPrixVente,
 			flex: 1,
 			minWidth: 110,
@@ -319,6 +323,7 @@ const AddArticleModal: FC<AddArticleModalProps> = ({
 		},
 		{
 			field: 'quantity',
+			valueFormatter: (_value: unknown, row: (typeof rows)[number]) => [formatNumberWithSpaces(getRowPopupValues(Number(row.id)).quantity, 2), row.unite_name].filter(Boolean).join(' '),
 			headerName: t.addArticleModal.colQuantite,
 			flex: 0.9,
 			minWidth: 120,
@@ -356,6 +361,7 @@ const AddArticleModal: FC<AddArticleModalProps> = ({
 		},
 		{
 			field: 'remise_type',
+			valueFormatter: (_value: unknown, row: (typeof rows)[number]) => getRowPopupValues(Number(row.id)).remise_type || '',
 			headerName: t.addArticleModal.colTypeRemise,
 			flex: 1,
 			minWidth: 140,
@@ -390,6 +396,10 @@ const AddArticleModal: FC<AddArticleModalProps> = ({
 		},
 		{
 			field: 'remise',
+			valueFormatter: (_value: unknown, row: (typeof rows)[number]) => {
+		const { remise, remise_type } = getRowPopupValues(Number(row.id));
+		return formatNumberWithSpaces(remise, 2) + ' ' + (remise_type === 'Pourcentage' ? '%' : row.devise_prix_vente || documentDevise || 'MAD');
+	},
 			headerName: t.addArticleModal.colRemise,
 			flex: 0.9,
 			minWidth: 130,
@@ -467,7 +477,7 @@ const AddArticleModal: FC<AddArticleModalProps> = ({
 			<DialogContent>
 				<Stack spacing={2} sx={{ mt: 1 }}>
 					<Box sx={{ height: 450, width: '100%' }}>
-						<DataGrid
+						<ExportableDataGrid
 							showToolbar={true}
 							slotProps={{
 								toolbar: {

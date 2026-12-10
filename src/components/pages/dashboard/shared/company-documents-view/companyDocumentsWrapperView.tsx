@@ -1,5 +1,6 @@
 'use client';
 
+import { ExportableDataGrid } from '@/components/shared/gridExport/exportableDataGrid';
 import {
 	extractApiErrorMessage,
 	formatDate,
@@ -40,7 +41,7 @@ import {
 	Refresh as RefreshIcon,
 	ShoppingCart as ShoppingCartIcon,
 } from '@mui/icons-material';
-import { DataGrid, type GridColDef, type GridRenderCellParams } from '@mui/x-data-grid';
+import { type GridColDef, type GridRenderCellParams } from '@mui/x-data-grid';
 import { frFR } from '@mui/x-data-grid/locales';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -189,6 +190,8 @@ const DocumentErrorState: FC<DocumentErrorStateProps> = ({
 		</Alert>
 	</Box>
 );
+
+type DocumentExportLine = NonNullable<CompanyDocumentData['lignes']>[number] & { devise_prix_vente?: string | null };
 
 const toNumber = (value: unknown, fallback = 0): number => {
 	if (typeof value === 'number') return Number.isFinite(value) ? value : fallback;
@@ -399,15 +402,30 @@ const CompanyDocumentsWrapperView = <TData extends CompanyDocumentData>({
 
 	const totals = computeTotals(rawData, articlesData);
 
+	const getLineArticle = (row: { article?: unknown }) => articlesData?.find((article) => article.id === toNumber(row.article, NaN));
+	const coverageLabels: Record<string, string> = {
+		disponible: 'Disponible',
+		couvert_par_stock_entrant: 'Couvert par stock entrant',
+		a_approvisionner: 'À approvisionner',
+		not_managed: 'Non géré',
+	};
+	const coverageLabel = (status?: string) => coverageLabels[status ?? 'not_managed'] ?? coverageLabels.not_managed;
+	const linePrice = (value: unknown, currency: string | null | undefined) => formatNumberWithSpaces(toNumber(value, 0), 2) + ' ' + (currency || 'MAD');
+	const lineQuantity = (row: { article?: unknown; quantity?: unknown }) => [String(row.quantity ?? 1), getLineArticle(row)?.unite_name].filter(Boolean).join(' ');
+	const lineDiscount = (row: { remise?: unknown; remise_type?: unknown }) => {
+		const value = toNumber(row.remise, 0);
+		return value > 0 ? value + (row.remise_type === 'Pourcentage' ? '%' : ' MAD') : '-';
+	};
+
 	const linesColumns: GridColDef[] = [
 		{
 			field: 'photo',
+			valueFormatter: (_value: unknown, row: DocumentExportLine) => getLineArticle(row)?.photo ?? '',
 			headerName: t.documentView.colPhoto,
 			flex: 0.5,
 			minWidth: 60,
 			renderCell: (params: GridRenderCellParams) => {
-				const articleId = toNumber((params.row as { article?: unknown }).article, NaN);
-				const article = Number.isFinite(articleId) ? articlesData?.find((a) => a.id === articleId) : undefined;
+				const article = getLineArticle(params.row);
 
 				return (
 					<Box sx={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center' }}>
@@ -472,12 +490,12 @@ const CompanyDocumentsWrapperView = <TData extends CompanyDocumentData>({
 		},
 		{
 			field: 'reference',
+			valueFormatter: (_value: unknown, row: DocumentExportLine) => getLineArticle(row)?.reference ?? '',
 			headerName: t.documentView.colReference,
 			flex: 0.8,
 			minWidth: 90,
 			renderCell: (params: GridRenderCellParams) => {
-				const articleId = toNumber((params.row as { article?: unknown }).article, NaN);
-				const article = Number.isFinite(articleId) ? articlesData?.find((a) => a.id === articleId) : undefined;
+				const article = getLineArticle(params.row);
 				const value = article?.reference ? String(article.reference) : '';
 				return (
 					<DarkTooltip title={value}>
@@ -511,12 +529,12 @@ const CompanyDocumentsWrapperView = <TData extends CompanyDocumentData>({
 		},
 		{
 			field: 'marque',
+			valueFormatter: (_value: unknown, row: DocumentExportLine) => getLineArticle(row)?.marque_name ?? '',
 			headerName: t.documentView.colMarque,
 			flex: 1,
 			minWidth: 100,
 			renderCell: (params: GridRenderCellParams) => {
-				const articleId = toNumber((params.row as { article?: unknown }).article, NaN);
-				const article = Number.isFinite(articleId) ? articlesData?.find((a) => a.id === articleId) : undefined;
+				const article = getLineArticle(params.row);
 				const value = article?.marque_name ? String(article.marque_name) : '';
 				return (
 					<DarkTooltip title={value}>
@@ -531,12 +549,12 @@ const CompanyDocumentsWrapperView = <TData extends CompanyDocumentData>({
 		},
 		{
 			field: 'categorie',
+			valueFormatter: (_value: unknown, row: DocumentExportLine) => getLineArticle(row)?.categorie_name ?? '',
 			headerName: t.documentView.colCategorie,
 			flex: 1,
 			minWidth: 100,
 			renderCell: (params: GridRenderCellParams) => {
-				const articleId = toNumber((params.row as { article?: unknown }).article, NaN);
-				const article = Number.isFinite(articleId) ? articlesData?.find((a) => a.id === articleId) : undefined;
+				const article = getLineArticle(params.row);
 				const value = article?.categorie_name ? String(article.categorie_name) : '';
 				return (
 					<DarkTooltip title={value}>
@@ -551,12 +569,12 @@ const CompanyDocumentsWrapperView = <TData extends CompanyDocumentData>({
 		},
 		{
 			field: 'prix_achat',
+			valueFormatter: (_value: unknown, row: DocumentExportLine) => linePrice(row.prix_achat, row.devise_prix_achat),
 			headerName: t.documentView.colPrixAchat,
 			flex: 1,
 			minWidth: 110,
 			renderCell: (params: GridRenderCellParams) => {
-				const value =
-					formatNumberWithSpaces(params.row.prix_achat ?? 0, 2) + ' ' + (params.row.devise_prix_achat || 'MAD');
+				const value = linePrice(params.row.prix_achat, params.row.devise_prix_achat);
 				return (
 					<DarkTooltip title={value}>
 						<Box sx={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center' }}>
@@ -570,12 +588,12 @@ const CompanyDocumentsWrapperView = <TData extends CompanyDocumentData>({
 		},
 		{
 			field: 'prix_vente',
+			valueFormatter: (_value: unknown, row: DocumentExportLine) => linePrice(row.prix_vente, row.devise_prix_vente),
 			headerName: isNectarCompany ? t.documentForm.colPrixUnitaire : t.documentView.colPrixVente,
 			flex: 1,
 			minWidth: 110,
 			renderCell: (params: GridRenderCellParams) => {
-				const value =
-					formatNumberWithSpaces(params.row.prix_vente ?? 0, 2) + ' ' + (params.row.devise_prix_vente || 'MAD');
+				const value = linePrice(params.row.prix_vente, params.row.devise_prix_vente);
 				return (
 					<DarkTooltip title={value}>
 						<Box sx={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center' }}>
@@ -589,20 +607,16 @@ const CompanyDocumentsWrapperView = <TData extends CompanyDocumentData>({
 		},
 		{
 			field: 'quantity',
+			valueFormatter: (_value: unknown, row: DocumentExportLine) => lineQuantity(row),
 			headerName: t.documentView.colQuantite,
 			flex: 0.8,
 			minWidth: 90,
 			renderCell: (params: GridRenderCellParams) => {
-				const raw = (params.row as { quantity?: unknown }).quantity;
-				const value = raw === null || raw === undefined ? 1 : String(raw);
-				const articleId = toNumber((params.row as { article?: unknown }).article, NaN);
-				const article = Number.isFinite(articleId) ? articlesData?.find((a) => a.id === articleId) : undefined;
-				const uniteName = article?.unite_name ? String(article.unite_name) : '';
+				const value = lineQuantity(params.row);
 				return (
 					<Box sx={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center' }}>
 						<Typography variant="body2">
 							{value}
-							{uniteName ? ` ${uniteName}` : ''}
 						</Typography>
 					</Box>
 				);
@@ -610,6 +624,7 @@ const CompanyDocumentsWrapperView = <TData extends CompanyDocumentData>({
 		},
 		{
 			field: 'stock_coverage',
+			valueFormatter: (_value: unknown, row: DocumentExportLine) => coverageLabel(row.stock_coverage?.status),
 			headerName: 'Disponibilité',
 			flex: 1.2,
 			minWidth: 170,
@@ -625,12 +640,6 @@ const CompanyDocumentsWrapperView = <TData extends CompanyDocumentData>({
 						};
 					}
 				).stock_coverage;
-				const labels: Record<string, string> = {
-					disponible: 'Disponible',
-					couvert_par_stock_entrant: 'Couvert par stock entrant',
-					a_approvisionner: 'À approvisionner',
-					not_managed: 'Non géré',
-				};
 				const color =
 					coverage?.status === 'disponible'
 						? 'success'
@@ -645,21 +654,21 @@ const CompanyDocumentsWrapperView = <TData extends CompanyDocumentData>({
 						: '';
 				return (
 					<DarkTooltip title={detail}>
-						<Chip size="small" color={color} label={labels[coverage?.status ?? 'not_managed']} />
+						<Chip size="small" color={color} label={coverageLabel(coverage?.status)} />
 					</DarkTooltip>
 				);
 			},
 		},
 		{
 			field: 'taxes',
+			valueFormatter: (_value: unknown, row: DocumentExportLine) => formatNumberWithSpaces(toNumber(getLineArticle(row)?.tva, 0), 1) + '%',
 			headerName: t.documentForm.colTaxes,
 			flex: 0.8,
 			minWidth: 90,
 			sortable: false,
 			filterable: false,
 			renderCell: (params: GridRenderCellParams) => {
-				const articleId = toNumber((params.row as { article?: unknown }).article, NaN);
-				const article = Number.isFinite(articleId) ? articlesData?.find((a) => a.id === articleId) : undefined;
+				const article = getLineArticle(params.row);
 				const tvaRate = toNumber(article?.tva, 0);
 				const value = `${formatNumberWithSpaces(tvaRate, 1)}%`;
 				return (
@@ -675,6 +684,7 @@ const CompanyDocumentsWrapperView = <TData extends CompanyDocumentData>({
 		},
 		{
 			field: 'montant',
+			valueFormatter: (_value: unknown, row: DocumentExportLine) => linePrice(toNumber(row.prix_vente, 0) * toNumber(row.quantity, 1), row.devise_prix_vente),
 			headerName: t.documentForm.colMontant,
 			flex: 1,
 			minWidth: 120,
@@ -705,6 +715,7 @@ const CompanyDocumentsWrapperView = <TData extends CompanyDocumentData>({
 		},
 		{
 			field: 'remise_type',
+			valueFormatter: (value: string | null) => value || '-',
 			headerName: t.documentView.colTypeRemise,
 			flex: 0.8,
 			minWidth: 90,
@@ -720,14 +731,12 @@ const CompanyDocumentsWrapperView = <TData extends CompanyDocumentData>({
 		},
 		{
 			field: 'remise',
+			valueFormatter: (_value: unknown, row: DocumentExportLine) => lineDiscount(row),
 			headerName: t.documentView.colRemise,
 			flex: 0.8,
 			minWidth: 90,
 			renderCell: (params: GridRenderCellParams) => {
-				const row = params.row as { remise?: unknown; remise_type?: unknown };
-				const remise = toNumber(row.remise, 0);
-				const remiseType = row.remise_type === null || row.remise_type === undefined ? '' : String(row.remise_type);
-				const value = remise > 0 ? `${remise}${remiseType === 'Pourcentage' ? '%' : ' MAD'}` : '-';
+				const value = lineDiscount(params.row);
 				return (
 					<Box sx={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center' }}>
 						<Typography variant="body2">{value}</Typography>
@@ -1005,7 +1014,7 @@ const CompanyDocumentsWrapperView = <TData extends CompanyDocumentData>({
 									</Stack>
 									<Divider sx={{ mb: 3 }} />
 									<Box sx={{ height: '100%' }}>
-										<DataGrid
+										<ExportableDataGrid
 											rows={(rawData?.lignes || []).map((ligne, index) => ({ ...ligne, id: index }))}
 											showToolbar={true}
 											slotProps={{

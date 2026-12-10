@@ -118,6 +118,7 @@ const StockReceiptsContent: FC<{ company_id: number; role: string }> = ({ compan
 		{ field: 'logistics_order_number', headerName: 'Dossier logistique', minWidth: 145, flex: 0.9 },
 		{
 			field: 'lines',
+			valueFormatter: (_value, row: StockReceipt) => row.lines.map((line) => line.article_reference + ': ' + formatNumberWithSpaces(line.quantity, 3)).join(', '),
 			headerName: 'Articles reçus',
 			minWidth: 145,
 			flex: 1,
@@ -133,6 +134,7 @@ const StockReceiptsContent: FC<{ company_id: number; role: string }> = ({ compan
 		},
 		{
 			field: 'status',
+			valueFormatter: (_value, row) => receiptStatusLabel(row.status),
 			headerName: 'Statut',
 			minWidth: 115,
 			flex: 0.8,
@@ -149,6 +151,7 @@ const StockReceiptsContent: FC<{ company_id: number; role: string }> = ({ compan
 		{ field: 'created_by_name', headerName: 'Créée par', minWidth: 140, flex: 0.9 },
 		{
 			field: 'date_created',
+			valueFormatter: (value: string | null) => formatDate(value).split(',')[0],
 			headerName: 'Date',
 			minWidth: 155,
 			flex: 1.3,

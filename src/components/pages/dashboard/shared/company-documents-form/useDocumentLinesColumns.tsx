@@ -13,7 +13,7 @@ import { remiseTypeItemsList } from '@/utils/rawData';
 import Image from 'next/image';
 import { generateRowId } from './companyDocumentFormContent';
 import { useLanguage } from '@/utils/hooks';
-import type { UseDocumentLinesColumnsParams } from '@/types/companyDocumentsTypes';
+import type { DeviFactureLineFormValues, UseDocumentLinesColumnsParams } from '@/types/companyDocumentsTypes';
 
 const gridFieldTheme = gridInputTheme();
 
@@ -171,6 +171,7 @@ export const useDocumentLinesColumns = ({
 	const linesColumns: GridColDef[] = [
 		{
 			field: 'photo',
+			valueFormatter: (_value: unknown, row: DeviFactureLineFormValues) => getArticleById(row.article)?.photo ?? '',
 			headerName: t.documentForm.colPhoto,
 			flex: 0.5,
 			minWidth: 60,
@@ -234,6 +235,11 @@ export const useDocumentLinesColumns = ({
 		},
 		{
 			field: 'reference',
+			valueFormatter: (_value: unknown, row: DeviFactureLineFormValues) => {
+		const article = getArticleById(row.article);
+		const value = row.reference || article?.reference || '';
+		return article?.archived ? value + ' (' + t.common.archived + ')' : value;
+	},
 			headerName: t.documentForm.colReference,
 			flex: 0.8,
 			minWidth: 90,
@@ -277,6 +283,7 @@ export const useDocumentLinesColumns = ({
 		},
 		{
 			field: 'marque',
+			valueFormatter: (_value: unknown, row: DeviFactureLineFormValues) => getArticleById(row.article)?.marque_name ?? '',
 			headerName: t.documentForm.colMarque,
 			flex: 1,
 			minWidth: 100,
@@ -296,6 +303,7 @@ export const useDocumentLinesColumns = ({
 		},
 		{
 			field: 'categorie',
+			valueFormatter: (_value: unknown, row: DeviFactureLineFormValues) => getArticleById(row.article)?.categorie_name ?? '',
 			headerName: t.documentForm.colCategorie,
 			flex: 1,
 			minWidth: 100,
@@ -315,6 +323,7 @@ export const useDocumentLinesColumns = ({
 		},
 		{
 			field: 'prix_achat',
+			valueFormatter: (_value: unknown, row: DeviFactureLineFormValues) => formatNumberWithSpaces(row.prix_achat ?? 0, 2) + ' ' + (row.devise_prix_achat || 'MAD'),
 			headerName: t.documentForm.colPrixAchat,
 			flex: 1,
 			minWidth: 110,
@@ -334,6 +343,7 @@ export const useDocumentLinesColumns = ({
 		},
 		{
 			field: 'prix_vente',
+			valueFormatter: (_value: unknown, row: DeviFactureLineFormValues) => role === 'Commercial' ? String(safeParseForInput(String(row.prix_vente ?? ''))) : formatNumberWithSpaces(row.prix_vente, 2) + ' ' + (row.devise_prix_vente || 'MAD'),
 			headerName: isNectarCompany ? t.documentForm.colPrixUnitaire : t.documentForm.colPrixVente,
 			flex: 1.8,
 			minWidth: 170,
@@ -341,6 +351,7 @@ export const useDocumentLinesColumns = ({
 		},
 		{
 			field: 'quantity',
+			valueFormatter: (_value: unknown, row: DeviFactureLineFormValues) => [formatNumberWithSpaces(row.quantity, 2), getArticleById(row.article)?.unite_name].filter(Boolean).join(' '),
 			headerName: t.documentForm.colQuantite,
 			flex: 1.5,
 			minWidth: 160,
@@ -348,6 +359,7 @@ export const useDocumentLinesColumns = ({
 		},
 		{
 			field: 'taxes',
+			valueFormatter: (_value: unknown, row: DeviFactureLineFormValues) => formatNumberWithSpaces(parseNumber(getArticleById(row.article)?.tva ?? '') ?? 0, 1) + '%',
 			headerName: t.documentForm.colTaxes,
 			flex: 0.8,
 			minWidth: 90,
@@ -372,6 +384,7 @@ export const useDocumentLinesColumns = ({
 		},
 		{
 			field: 'montant',
+			valueFormatter: (_value: unknown, row: DeviFactureLineFormValues) => formatNumberWithSpaces((parseNumber(row.prix_vente ?? '') ?? 0) * (parseNumber(row.quantity ?? '') ?? 1), 2) + ' ' + (row.devise_prix_vente || devise),
 			headerName: t.documentForm.colMontant,
 			flex: 1,
 			minWidth: 120,
@@ -424,7 +437,10 @@ export const useDocumentLinesColumns = ({
 				);
 			},
 		},
-		{ field: 'remise', headerName: t.documentForm.colRemise, flex: 1.2, minWidth: 120, renderCell: renderRemiseCell },
+		{
+			field: 'remise',
+			valueFormatter: (_value: unknown, row: DeviFactureLineFormValues) => formatNumberWithSpaces(row.remise, 2) + (row.remise_type ? (row.remise_type === 'Pourcentage' ? ' %' : ' ' + devise) : ''),
+			headerName: t.documentForm.colRemise, flex: 1.2, minWidth: 120, renderCell: renderRemiseCell },
 		{
 			field: 'actions',
 			headerName: t.documentForm.colActions,

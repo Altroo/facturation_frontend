@@ -189,6 +189,7 @@ const FormikContent: FC<FormikContentProps> = ({ session, company_id, role }) =>
 		},
 		{
 			field: 'fournisseur',
+			valueFormatter: (value: string) => value || '-',
 			headerName: t.logistique.colFournisseur,
 			flex: 1,
 			minWidth: 110,
@@ -208,6 +209,7 @@ const FormikContent: FC<FormikContentProps> = ({ session, company_id, role }) =>
 		},
 		{
 			field: 'date_prevue',
+			valueFormatter: (value: string | null) => formatDate(value),
 			headerName: t.logistique.colDatePrevue,
 			flex: 1,
 			minWidth: 125,
@@ -225,6 +227,7 @@ const FormikContent: FC<FormikContentProps> = ({ session, company_id, role }) =>
 		},
 		{
 			field: 'statut_global',
+			valueFormatter: (value: string) => value || '-',
 			headerName: t.logistique.colStatut,
 			flex: 1.2,
 			minWidth: 155,
@@ -237,6 +240,7 @@ const FormikContent: FC<FormikContentProps> = ({ session, company_id, role }) =>
 		},
 		{
 			field: 'statut_paiement',
+			valueFormatter: (value: string) => value || '-',
 			headerName: t.logistique.colPaiement,
 			flex: 1,
 			minWidth: 125,
@@ -259,6 +263,7 @@ const FormikContent: FC<FormikContentProps> = ({ session, company_id, role }) =>
 		},
 		{
 			field: 'statut_titre_importation',
+			valueFormatter: (value: string) => value || '-',
 			headerName: t.logistique.fieldStatutTI,
 			flex: 1,
 			minWidth: 130,
@@ -276,6 +281,10 @@ const FormikContent: FC<FormikContentProps> = ({ session, company_id, role }) =>
 		},
 		{
 			field: 'alerts',
+			valueFormatter: (_value, row) => {
+		const alerts = row.alerts ?? [];
+		return alerts.length > 1 ? alerts.length + ' ' + t.logistique.colAlerts : (alerts[0] ?? t.logistique.noAlerts);
+	},
 			headerName: t.logistique.colAlerts,
 			flex: 1.2,
 			minWidth: 150,
@@ -304,6 +313,7 @@ const FormikContent: FC<FormikContentProps> = ({ session, company_id, role }) =>
 		},
 		{
 			field: 'cout_total',
+			valueFormatter: (value: number, row) => row.workflow_version === 2 && row.devise !== 'MAD' && row.cout_achat_mad == null ? 'À renseigner' : formatMoney(value, row.workflow_version === 2 ? 'MAD' : row.devise),
 			headerName: t.logistique.colCoutTotal,
 			flex: 1,
 			minWidth: 120,

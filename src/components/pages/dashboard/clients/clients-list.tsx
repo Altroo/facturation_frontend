@@ -355,6 +355,7 @@ const FormikContent: FC<FormikContentProps> = (props: FormikContentProps) => {
 		},
 		{
 			field: 'client_type',
+			valueFormatter: (value: string) => value === 'Personne physique' ? t.clients.typePersonnePhysique : value === 'Personne morale' ? t.clients.typePersonneMorale : value === 'Client Divers' ? t.clients.typeClientDivers : value,
 			headerName: t.clients.colType,
 			flex: 1.2,
 			minWidth: 120,
@@ -435,6 +436,7 @@ const FormikContent: FC<FormikContentProps> = (props: FormikContentProps) => {
 		},
 		{
 			field: 'date_created',
+			valueFormatter: (value: string | null) => formatDate(value),
 			headerName: t.common.dateCreation,
 			flex: 1.4,
 			minWidth: 140,

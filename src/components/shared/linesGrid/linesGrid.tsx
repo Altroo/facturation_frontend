@@ -1,6 +1,6 @@
 'use client';
 
-import { DataGrid } from '@mui/x-data-grid';
+import { ExportableDataGrid } from '@/components/shared/gridExport/exportableDataGrid';
 import { frFR } from '@mui/x-data-grid/locales';
 import { Box, Button, Card, CardContent, Divider, Stack, Typography } from '@mui/material';
 import { Add as AddIcon, ShoppingCart as ShoppingCartIcon } from '@mui/icons-material';
@@ -44,7 +44,7 @@ const LinesGrid = ({ rows, columns, onAddClick, isLoading, title }: LinesGridPro
 				</Stack>
 				<Divider sx={{ mb: 3 }} />
 				<Box sx={{ height: '100%' }}>
-					<DataGrid
+					<ExportableDataGrid
 						rows={rows}
 						showToolbar={true}
 						slotProps={{

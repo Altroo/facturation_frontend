@@ -249,6 +249,9 @@ export const en: TranslationDictionary = {
 		},
 	},
 	shared: {
+		downloadGridCsv: 'Download CSV',
+		downloadGridExcel: 'Download Excel',
+		gridExportError: 'Could not download the file.',
 		sessionExpired: 'Your session has expired, please log in again.',
 		noPermission: 'Access denied',
 		noPermissionText: "You don't have permission to access this page.",

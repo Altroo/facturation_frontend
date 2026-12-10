@@ -256,6 +256,9 @@ export type TranslationDictionary = {
 		};
 	};
 	shared: {
+		downloadGridCsv: string;
+		downloadGridExcel: string;
+		gridExportError: string;
 		sessionExpired: string;
 		noPermission: string;
 		noPermissionText: string;

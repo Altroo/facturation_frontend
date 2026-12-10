@@ -250,6 +250,9 @@ export const fr: TranslationDictionary = {
 		},
 	},
 	shared: {
+		downloadGridCsv: 'Télécharger en CSV',
+		downloadGridExcel: 'Télécharger en Excel',
+		gridExportError: 'Impossible de télécharger le fichier.',
 		sessionExpired: 'Votre session a expiré, veuillez vous reconnecter.',
 		noPermission: 'Accès refusé',
 		noPermissionText: "Vous n'avez pas la permission d'accéder à cette page.",
