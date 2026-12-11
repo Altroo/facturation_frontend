@@ -10,14 +10,21 @@ jest.mock('@/store/services/article', () => ({
 	useGetArticlesListQuery: (...args: unknown[]) => mockUseGetArticlesListQuery(...args),
 }));
 
-type Article = { id?: number; reference?: string; designation?: string };
+type Article = {
+	id?: number;
+	reference?: string;
+	designation?: string;
+	type_article?: 'Produit' | 'Service';
+	stock_management_enabled?: boolean;
+	available_quantity?: number;
+};
 type ArticleWithDevise = Article & { devise_prix_vente?: CurrencyType };
 
 interface MockGridProps {
 	rows: Article[];
 	onRowSelectionModelChange?: (selection: number[] | { type?: string; ids: Set<number> }) => void;
 	loading?: boolean;
-	columns?: unknown;
+	columns?: { field: string; valueFormatter?: (value: unknown, row: Article) => unknown }[];
 	checkboxSelection?: boolean;
 	rowSelectionModel?: unknown;
 	showToolbar?: boolean;
@@ -49,6 +56,7 @@ jest.mock('@mui/x-data-grid', () => {
 		capturedOnRowSelectionModelChange = props.onRowSelectionModelChange;
 
 		const rows = props.rows ?? [];
+		const formatAvailableStock = props.columns?.find((column) => column.field === 'available_quantity')?.valueFormatter;
 		return ReactModule.createElement(
 			'div',
 			{ 'data-testid': 'mock-datagrid' },
@@ -66,6 +74,7 @@ jest.mock('@mui/x-data-grid', () => {
 						},
 					}),
 					ReactModule.createElement('span', {}, String(r.reference ?? r.designation ?? `#${id}`)),
+					ReactModule.createElement('span', { 'data-testid': `stock-${id}` }, String(formatAvailableStock?.(r.available_quantity, r) ?? '')),
 				);
 			}),
 		);
@@ -117,6 +126,32 @@ describe('AddArticleModal', () => {
 		expect(screen.getByTestId('row-1')).toBeInTheDocument();
 		expect(screen.getByTestId('row-2')).toBeInTheDocument();
 		expect(screen.getByTestId('row-3')).toBeInTheDocument();
+	});
+
+	it('exports available stock only for stock-tracked products', () => {
+		const results: Article[] = [
+			{ ...articles[0], type_article: 'Produit', stock_management_enabled: true, available_quantity: 3 },
+			{ ...articles[1], type_article: 'Produit', stock_management_enabled: false, available_quantity: 0 },
+			{ ...articles[2], type_article: 'Service', stock_management_enabled: true, available_quantity: 0 },
+		];
+		mockUseGetArticlesListQuery.mockReturnValue({
+			data: { count: results.length, next: null, previous: null, results },
+			isLoading: false,
+		});
+		render(
+			<AddArticleModal
+				open
+				onClose={jest.fn()}
+				companyId={1}
+				selectedArticles={new Set<number>()}
+				setSelectedArticles={jest.fn()}
+				onAdd={jest.fn()}
+				existingArticleIds={new Set<number>()}
+			/>,
+		);
+		expect(screen.getByTestId('stock-1')).toHaveTextContent('3 dispo.');
+		expect(screen.getByTestId('stock-2')).toHaveTextContent(/^—$/);
+		expect(screen.getByTestId('stock-3')).toHaveTextContent(/^—$/);
 	});
 
 	it('selecting a row calls setSelectedArticles and enables Add after parent state update; calls onAdd and onClose', () => {

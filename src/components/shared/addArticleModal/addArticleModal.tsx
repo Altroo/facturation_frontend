@@ -119,6 +119,8 @@ const AddArticleModal: FC<AddArticleModalProps> = ({
 		};
 	});
 
+	const formatStock = (value: number) =>
+		new Intl.NumberFormat(language === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits: 3 }).format(value);
 	const columns: GridColDef[] = [
 		{
 			field: 'status',
@@ -232,7 +234,10 @@ const AddArticleModal: FC<AddArticleModalProps> = ({
 		},
 		{
 			field: 'available_quantity',
-			valueFormatter: (_value: unknown, row: (typeof rows)[number]) => new Intl.NumberFormat(language === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits: 3 }).format(Number(row.available_quantity ?? 0)) + ' ' + t.addArticleModal.stockAvailableShort,
+			valueFormatter: (_value: unknown, row: (typeof rows)[number]) =>
+				row.stock_management_enabled && row.type_article === 'Produit'
+					? formatStock(Number(row.available_quantity ?? 0)) + ' ' + t.addArticleModal.stockAvailableShort
+					: '—',
 			headerName: t.addArticleModal.colStock,
 			description: t.addArticleModal.stockAvailableHelp,
 			type: 'number' as const,
@@ -244,8 +249,6 @@ const AddArticleModal: FC<AddArticleModalProps> = ({
 				const available = Number(params.row.available_quantity ?? 0);
 				const physical = Number(params.row.physical_quantity ?? 0);
 				const reserved = Number(params.row.reserved_quantity ?? 0);
-				const formatStock = (value: number) =>
-					new Intl.NumberFormat(language === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits: 3 }).format(value);
 				return (
 					<DarkTooltip
 						title={
@@ -273,7 +276,7 @@ const AddArticleModal: FC<AddArticleModalProps> = ({
 								sx={{ fontWeight: 600 }}
 								color={available > 0 ? 'success.main' : available < 0 ? 'error.main' : 'text.secondary'}
 							>
-								{formatStock(available)} {t.addArticleModal.stockAvailableShort}
+								{params.formattedValue}
 							</Typography>
 							<InfoIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
 						</Box>
