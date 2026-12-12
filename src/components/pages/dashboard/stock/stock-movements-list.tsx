@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FC } from 'react';
+import { startTransition, useState, type FC } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Chip, Typography } from '@mui/material';
 import { Visibility as VisibilityIcon } from '@mui/icons-material';
@@ -22,18 +22,7 @@ import type { SessionProps } from '@/types/_initTypes';
 import type { StockMovement } from '@/types/stockTypes';
 import { formatDate, formatNumberWithSpaces } from '@/utils/helpers';
 import { STOCK_MOVEMENT_VIEW } from '@/utils/routes';
-import { stockMovementOptions } from '@/utils/rawData';
-
-const movementColor = (
-	type: StockMovement['movement_type'],
-): 'default' | 'warning' | 'success' | 'error' | 'info' | 'secondary' => {
-	if (type === 'adjustment') return 'warning';
-	if (type === 'receipt') return 'success';
-	if (type === 'delivery') return 'error';
-	if (type === 'inventory') return 'info';
-	if (type === 'reversal') return 'secondary';
-	return 'default';
-};
+import { stockMovementColors, stockMovementOptions } from '@/utils/rawData';
 
 const StockMovementsContent: FC<{ company_id: number }> = ({ company_id }) => {
 	const router = useRouter();
@@ -97,7 +86,7 @@ const StockMovementsContent: FC<{ company_id: number }> = ({ company_id }) => {
 					size="small"
 					variant="outlined"
 					label={params.row.movement_type_display}
-					color={movementColor(params.row.movement_type)}
+					color={stockMovementColors[params.row.movement_type]}
 				/>
 			),
 		},
@@ -180,7 +169,16 @@ const StockMovementsContent: FC<{ company_id: number }> = ({ company_id }) => {
 
 	return (
 		<>
-			<ChipSelectFilterBar filters={chipFilters} onFilterChange={setChipFilterParams} columns={2} />
+			<ChipSelectFilterBar
+				filters={chipFilters}
+				onFilterChange={(params) => {
+					startTransition(() => {
+						setPaginationModel((current) => ({ ...current, page: 0 }));
+						setChipFilterParams(params);
+					});
+				}}
+				columns={2}
+			/>
 			<PaginatedDataGrid
 				data={movements.data}
 				isLoading={movements.isLoading || movements.isFetching}

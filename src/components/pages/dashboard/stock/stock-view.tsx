@@ -49,7 +49,7 @@ import type {
 } from '@/types/stockTypes';
 import { useAppSelector } from '@/utils/hooks';
 import { STOCK_ADD, STOCK_LIST, STOCK_MOVEMENT_VIEW } from '@/utils/routes';
-import { stockMovementViewOptions } from '@/utils/rawData';
+import { stockMovementColors, stockMovementViewOptions } from '@/utils/rawData';
 
 const InfoRow: FC<InfoRowProps> = ({ icon, label, value }) => {
 	const theme = useTheme();
@@ -92,17 +92,6 @@ const stateColor = (state: StockState): 'success' | 'warning' | 'error' => {
 	if (state === 'disponible') return 'success';
 	if (state === 'minimum') return 'warning';
 	return 'error';
-};
-
-const movementColor = (
-	type: StockMovement['movement_type'],
-): 'default' | 'warning' | 'success' | 'error' | 'info' | 'secondary' => {
-	if (type === 'adjustment') return 'warning';
-	if (type === 'receipt') return 'success';
-	if (type === 'delivery') return 'error';
-	if (type === 'inventory') return 'info';
-	if (type === 'reversal') return 'secondary';
-	return 'default';
 };
 
 const StockView: FC<StockViewProps> = ({ session, company_id, id }) => {
@@ -160,7 +149,7 @@ const StockView: FC<StockViewProps> = ({ session, company_id, id }) => {
 					size="small"
 					variant="outlined"
 					label={params.row.movement_type_display}
-					color={movementColor(params.row.movement_type)}
+					color={stockMovementColors[params.row.movement_type]}
 				/>
 			),
 		},

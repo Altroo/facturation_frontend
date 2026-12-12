@@ -313,7 +313,17 @@ describe('shared raw data', () => {
 	});
 
 	it('provides consistent stock movement and status options', () => {
-		expect(stockAdjustmentMovementItems.map(({ value }) => value)).toEqual(['adjustment', 'opening']);
+		expect(stockAdjustmentMovementItems.map(({ value }) => value)).toEqual([
+			'adjustment',
+			'opening',
+			'theft',
+			'breakage',
+			'loss',
+			'other_out',
+		]);
+		for (const { value, code } of stockAdjustmentMovementItems) {
+			expect(stockMovementViewOptions).toContainEqual({ value, label: code });
+		}
 		expect(stockMovementOptions.map(({ value, label }) => ({ value, label }))).toEqual(stockMovementViewOptions);
 		expect(new Set(stockMovementOptions.map(({ value }) => value)).size).toBe(stockMovementOptions.length);
 		expect(stockInventoryStatusOptions.map(({ value }) => value)).toEqual(['draft', 'validated', 'cancelled']);

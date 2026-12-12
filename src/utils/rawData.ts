@@ -242,28 +242,46 @@ export const logistiqueEmptyValues: LogistiqueFormValues = {
 	statut_documents_originaux: '',
 };
 
-export const stockAdjustmentMovementItems: DropDownType[] = [
-	{ value: 'adjustment', code: 'Ajustement' },
-	{ value: 'opening', code: 'Stock initial' },
-];
+export const stockWithdrawalItems = [
+	{ value: 'theft', code: 'Vol' },
+	{ value: 'breakage', code: 'Casse' },
+	{ value: 'loss', code: 'Perte' },
+	{ value: 'other_out', code: 'Autre sortie' },
+] as const;
 
-export const stockMovementOptions = [
-	{ id: 'opening', nom: 'Stock initial', value: 'opening', label: 'Stock initial' },
-	{ id: 'adjustment', nom: 'Ajustement', value: 'adjustment', label: 'Ajustement' },
-	{ id: 'receipt', nom: 'Réception', value: 'receipt', label: 'Réception' },
-	{ id: 'delivery', nom: 'Livraison', value: 'delivery', label: 'Livraison' },
-	{ id: 'inventory', nom: 'Inventaire', value: 'inventory', label: 'Inventaire' },
-	{ id: 'reversal', nom: 'Annulation', value: 'reversal', label: 'Annulation' },
+export const stockAdjustmentMovementItems = [
+	{ value: 'adjustment', code: 'Ajustement' } as const,
+	{ value: 'opening', code: 'Stock initial' } as const,
+	...stockWithdrawalItems,
 ];
 
 export const stockMovementViewOptions = [
-	{ value: 'opening', label: 'Stock initial' },
-	{ value: 'adjustment', label: 'Ajustement' },
+	...stockAdjustmentMovementItems.map(({ value, code }) => ({ value, label: code })),
 	{ value: 'receipt', label: 'Réception' },
 	{ value: 'delivery', label: 'Livraison' },
 	{ value: 'inventory', label: 'Inventaire' },
 	{ value: 'reversal', label: 'Annulation' },
 ];
+
+export const stockMovementOptions = stockMovementViewOptions.map(({ value, label }) => ({
+	id: value,
+	nom: label,
+	value,
+	label,
+}));
+
+export const stockMovementColors = {
+	opening: 'default',
+	adjustment: 'warning',
+	theft: 'error',
+	breakage: 'error',
+	loss: 'error',
+	other_out: 'error',
+	receipt: 'success',
+	delivery: 'error',
+	inventory: 'info',
+	reversal: 'secondary',
+} as const;
 
 export const stockInventoryStatusOptions = [
 	{ id: 'draft', nom: 'Brouillon', value: 'draft', label: 'Brouillon' },

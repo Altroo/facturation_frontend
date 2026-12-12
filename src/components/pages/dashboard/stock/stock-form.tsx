@@ -21,6 +21,7 @@ import {
 	Inventory2 as Inventory2Icon,
 	LocationOn as LocationOnIcon,
 	Notes as NotesIcon,
+	Remove as RemoveIcon,
 	SwapVert as SwapVertIcon,
 	Warning as WarningIcon,
 } from '@mui/icons-material';
@@ -45,7 +46,7 @@ import type { StockAdjustmentFormValues, StockFormContentProps, StockFormProps }
 import { stockAdjustmentSchema } from '@/utils/formValidationSchemas';
 import { useToast } from '@/utils/hooks';
 import { STOCK_LIST } from '@/utils/routes';
-import { stockAdjustmentMovementItems } from '@/utils/rawData';
+import { stockAdjustmentMovementItems, stockWithdrawalItems } from '@/utils/rawData';
 import { textInputTheme } from '@/utils/themes';
 
 const inputTheme = textInputTheme();
@@ -121,14 +122,18 @@ const StockFormContent: FC<StockFormContentProps> = ({ token, company_id, balanc
 	});
 
 	const selectedMovementType =
-		stockAdjustmentMovementItems.find((item) => item.value === formik.values.movement_type) ??
-		stockAdjustmentMovementItems[0];
+		stockAdjustmentMovementItems.find((item) => item.value === formik.values.movement_type) ?? null;
+	const isWithdrawal = stockWithdrawalItems.some((item) => item.value === formik.values.movement_type);
+	const quantityHint = isWithdrawal
+		? 'La quantité sera automatiquement déduite du stock.'
+		: 'Utilisez une valeur négative pour retirer du stock.';
 	const selectedEmplacement = emplacementItems.find((item) => item.value === String(formik.values.emplacement)) ?? null;
 	const fieldLabels = {
 		movement_type: 'Type de mouvement',
 		article: 'Article',
 		emplacement: 'Emplacement',
-		quantity: 'Quantité signée',
+		quantity: isWithdrawal ? 'Quantité à retirer' : 'Quantité signée',
+		stock: 'Stock',
 		reason: 'Motif',
 	};
 	const validationErrors = (() => {
@@ -248,7 +253,7 @@ const StockFormContent: FC<StockFormContentProps> = ({ token, company_id, balanc
 									<FormattedNumberInput
 										id="quantity"
 										type="text"
-										label="Quantité signée"
+										label={fieldLabels.quantity}
 										value={formik.values.quantity}
 										onChange={(event) => {
 											const parsed = parseNumber(event.target.value);
@@ -257,14 +262,12 @@ const StockFormContent: FC<StockFormContentProps> = ({ token, company_id, balanc
 										onBlur={formik.handleBlur('quantity')}
 										error={formik.touched.quantity && Boolean(formik.errors.quantity)}
 										helperText={
-											formik.touched.quantity && formik.errors.quantity
-												? formik.errors.quantity
-												: 'Utilisez une valeur négative pour retirer du stock.'
+											formik.touched.quantity && formik.errors.quantity ? formik.errors.quantity : quantityHint
 										}
 										fullWidth
 										size="small"
 										theme={inputTheme}
-										startIcon={<AddIcon fontSize="small" />}
+										startIcon={isWithdrawal ? <RemoveIcon fontSize="small" /> : <AddIcon fontSize="small" />}
 										decimals={3}
 										required
 									/>

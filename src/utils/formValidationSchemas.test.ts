@@ -25,6 +25,7 @@ import {
 	bonDeLivraisonAddSchema,
 	reglementSchema,
 	monthlyObjectivesSchema,
+	stockAdjustmentSchema,
 } from '@/utils/formValidationSchemas';
 import type {
 	PurchaseFormMode,
@@ -35,6 +36,22 @@ import type {
 import { fr } from '@/translations/fr';
 
 describe('Zod Schema Validation', () => {
+	describe('stockAdjustmentSchema', () => {
+		const adjustment = { article: 1, emplacement: 2, quantity: '1,25', reason: 'Incident au dépôt' };
+
+		it.each(['theft', 'breakage', 'loss', 'other_out', 'adjustment', 'opening'])('accepts %s', (movement_type) => {
+			expect(stockAdjustmentSchema.parse({ ...adjustment, movement_type }).quantity).toBe(1.25);
+		});
+
+		it.each([
+			{ movement_type: 'delivery' },
+			{ movement_type: 'loss', quantity: 0 },
+			{ movement_type: 'theft', reason: '' },
+		])('rejects invalid movements %j', (fields) => {
+			expect(stockAdjustmentSchema.safeParse({ ...adjustment, ...fields }).success).toBe(false);
+		});
+	});
+
 	// ✅ loginSchema
 	describe('loginSchema', () => {
 		it('validates correct input', () => {

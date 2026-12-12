@@ -2,9 +2,11 @@ import type { PaginationResponseType, SessionProps } from '@/types/_initTypes';
 import type { ReactNode } from 'react';
 import type { ArticleClass } from '@/models/classes';
 import type { CustomAutoCompleteSelectProps } from '@/types/uiTypes';
+import type { stockAdjustmentMovementItems } from '@/utils/rawData';
 
 export type StockState = 'disponible' | 'minimum' | 'a_approvisionner';
-export type StockMovementType = 'opening' | 'adjustment' | 'receipt' | 'delivery' | 'inventory' | 'reversal';
+export type StockAdjustmentType = (typeof stockAdjustmentMovementItems)[number]['value'];
+export type StockMovementType = StockAdjustmentType | 'receipt' | 'delivery' | 'inventory' | 'reversal';
 export type StockListFilters = Record<string, string>;
 
 export type StockBalance = {
@@ -94,7 +96,7 @@ export type InventorySession = {
 };
 
 export type StockAdjustmentFormValues = {
-	movement_type: Extract<StockMovementType, 'opening' | 'adjustment'>;
+	movement_type: StockAdjustmentType;
 	article: number | null;
 	emplacement: number | null;
 	quantity: string | number;

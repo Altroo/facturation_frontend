@@ -4,7 +4,13 @@ import type {
 	PurchaseFormValues,
 	SupplierPurchaseSchemaContext,
 } from '@/types/supplierPurchaseTypes';
-import { logistiquePaymentMethodItemsList, PURCHASE_CONDITIONS, pmRequired, ppRequired } from '@/utils/rawData';
+import {
+	logistiquePaymentMethodItemsList,
+	PURCHASE_CONDITIONS,
+	pmRequired,
+	ppRequired,
+	stockAdjustmentMovementItems,
+} from '@/utils/rawData';
 import z from 'zod';
 import {
 	INPUT_MAX,
@@ -832,7 +838,7 @@ const stockDecimalField = (minimum?: number) =>
 	);
 
 export const stockAdjustmentSchema = z.object({
-	movement_type: z.enum(['opening', 'adjustment']),
+	movement_type: z.enum(stockAdjustmentMovementItems.map(({ value }) => value), { error: INPUT_REQUIRED }),
 	article: requiredChoiceNumberField(),
 	emplacement: requiredChoiceNumberField(),
 	quantity: stockDecimalField().refine((value) => value !== 0, {

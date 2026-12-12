@@ -29,11 +29,8 @@ import NavigationBar from '@/components/layouts/navigationBar/navigationBar';
 import { useInitAccessToken } from '@/contexts/InitContext';
 import { useGetStockMovementQuery } from '@/store/services/stock';
 import Styles from '@/styles/dashboard/dashboard.module.sass';
-import type {
-	StockMovement,
-	StockMovementViewInfoRowProps as InfoRowProps,
-	StockMovementViewProps,
-} from '@/types/stockTypes';
+import type { StockMovementViewInfoRowProps as InfoRowProps, StockMovementViewProps } from '@/types/stockTypes';
+import { stockMovementColors } from '@/utils/rawData';
 import { STOCK_MOVEMENTS, STOCK_VIEW } from '@/utils/routes';
 
 const InfoRow: FC<InfoRowProps> = ({ icon, label, value }) => {
@@ -65,17 +62,6 @@ const InfoRow: FC<InfoRowProps> = ({ icon, label, value }) => {
 			</Stack>
 		</Stack>
 	);
-};
-
-const movementColor = (
-	type: StockMovement['movement_type'],
-): 'default' | 'warning' | 'success' | 'error' | 'info' | 'secondary' => {
-	if (type === 'adjustment') return 'warning';
-	if (type === 'receipt') return 'success';
-	if (type === 'delivery') return 'error';
-	if (type === 'inventory') return 'info';
-	if (type === 'reversal') return 'secondary';
-	return 'default';
 };
 
 const StockMovementView: FC<StockMovementViewProps> = ({ session, company_id, id }) => {
@@ -148,7 +134,7 @@ const StockMovementView: FC<StockMovementViewProps> = ({ session, company_id, id
 													size="small"
 													variant="outlined"
 													label={movement.movement_type_display}
-													color={movementColor(movement.movement_type)}
+													color={stockMovementColors[movement.movement_type]}
 												/>
 											}
 										/>

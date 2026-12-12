@@ -13,7 +13,7 @@ import type {
 	StockBalanceResponse,
 	StockMovement,
 	StockMovementResponse,
-	StockMovementType,
+	StockAdjustmentType,
 	StockListFilters,
 	StockReceipt,
 	StockReceiptResponse,
@@ -101,7 +101,7 @@ export const stockApi = createApi({
 				article: number;
 				emplacement: number;
 				quantity: number;
-				movement_type: Extract<StockMovementType, 'opening' | 'adjustment'>;
+				movement_type: StockAdjustmentType;
 				reason: string;
 			}
 		>({
