@@ -319,6 +319,7 @@ describe('shared raw data', () => {
 			'theft',
 			'breakage',
 			'loss',
+			'customs_hold',
 			'other_out',
 		]);
 		for (const { value, code } of stockAdjustmentMovementItems) {

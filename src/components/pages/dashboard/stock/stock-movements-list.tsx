@@ -78,7 +78,7 @@ const StockMovementsContent: FC<{ company_id: number }> = ({ company_id }) => {
 			field: 'movement_type',
 			valueFormatter: (_value, row) => row.movement_type_display,
 			headerName: 'Type',
-			minWidth: 120,
+			minWidth: 175,
 			flex: 0.8,
 			filterOperators: createDropdownFilterOperators(stockMovementOptions, 'Tous les types'),
 			renderCell: (params: GridRenderCellParams<StockMovement>) => (

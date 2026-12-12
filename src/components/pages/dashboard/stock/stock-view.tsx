@@ -141,7 +141,7 @@ const StockView: FC<StockViewProps> = ({ session, company_id, id }) => {
 			field: 'movement_type',
 			valueFormatter: (_value, row) => row.movement_type_display,
 			headerName: 'Type',
-			minWidth: 150,
+			minWidth: 175,
 			flex: 0.9,
 			filterOperators: createDropdownFilterOperators(stockMovementViewOptions, 'Tous les types'),
 			renderCell: (params: GridRenderCellParams<StockMovement>) => (

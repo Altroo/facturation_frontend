@@ -246,6 +246,7 @@ export const stockWithdrawalItems = [
 	{ value: 'theft', code: 'Vol' },
 	{ value: 'breakage', code: 'Casse' },
 	{ value: 'loss', code: 'Perte' },
+	{ value: 'customs_hold', code: 'Bloqué en douane' },
 	{ value: 'other_out', code: 'Autre sortie' },
 ] as const;
 
@@ -276,6 +277,7 @@ export const stockMovementColors = {
 	theft: 'error',
 	breakage: 'error',
 	loss: 'error',
+	customs_hold: 'error',
 	other_out: 'error',
 	receipt: 'success',
 	delivery: 'error',

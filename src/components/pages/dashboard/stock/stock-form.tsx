@@ -124,9 +124,12 @@ const StockFormContent: FC<StockFormContentProps> = ({ token, company_id, balanc
 	const selectedMovementType =
 		stockAdjustmentMovementItems.find((item) => item.value === formik.values.movement_type) ?? null;
 	const isWithdrawal = stockWithdrawalItems.some((item) => item.value === formik.values.movement_type);
-	const quantityHint = isWithdrawal
-		? 'La quantité sera automatiquement déduite du stock.'
-		: 'Utilisez une valeur négative pour retirer du stock.';
+	const quantityHint =
+		formik.values.movement_type === 'customs_hold'
+			? 'Indiquez uniquement les articles déjà comptés dans le stock physique. La quantité sera déduite de ce stock.'
+			: isWithdrawal
+				? 'La quantité sera automatiquement déduite du stock.'
+				: 'Utilisez une valeur négative pour retirer du stock.';
 	const selectedEmplacement = emplacementItems.find((item) => item.value === String(formik.values.emplacement)) ?? null;
 	const fieldLabels = {
 		movement_type: 'Type de mouvement',
