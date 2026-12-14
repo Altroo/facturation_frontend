@@ -36,6 +36,7 @@ import type {
 	AttachmentRowProps,
 	LogistiqueDocumentField,
 	LogistiqueDocumentItem,
+	LogistiqueOrder,
 	LogistiqueDocumentsFormCardProps,
 	LogistiqueDocumentsViewCardProps,
 } from '@/types/logistiqueTypes';
@@ -170,6 +171,31 @@ const Header: FC<{ count: number }> = ({ count }) => {
 	);
 };
 
+export function useLogisticsAttachments(order: LogistiqueOrder | undefined, step: string) {
+	const [originals, setOriginals] = useState<File[]>([]);
+	const [proofs, setProofs] = useState<File[]>([]);
+	const documents = order?.documents ?? [];
+	function multiple(field: LogistiqueDocumentField): LogistiqueDocumentItem['multiple'] {
+		if (field !== 'documents_originaux_file' && field !== 'justificatifs_file') return;
+		const original = field === 'documents_originaux_file';
+		const legacy = documents.find((document) => document.champ === field);
+		const previous = original || !legacy || legacy.etape === step ? (order?.[field] ?? legacy?.url) : undefined;
+		const currentUrls = [
+			...(previous ? [previous] : []),
+			...documents
+				.filter((document) => document.champ === field + 's' && document.etape === step)
+				.map((document) => document.url),
+		];
+		return original
+			? { currentUrls, files: originals, onChange: setOriginals, numberedLabel: 'Document original' }
+			: { currentUrls, files: proofs, onChange: setProofs, numberedLabel: 'Justificatif' };
+	}
+	const uploads: Record<string, File[]> = {};
+	if (originals.length) uploads.documents_originaux_files = originals;
+	if (proofs.length) uploads.justificatifs_files = proofs;
+	return { multiple, uploads };
+}
+
 export const LogistiqueDocumentsFormCard: FC<LogistiqueDocumentsFormCardProps> = ({
 	items,
 	selectedField,
@@ -189,13 +215,13 @@ export const LogistiqueDocumentsFormCard: FC<LogistiqueDocumentsFormCardProps> =
 		return [
 			...multiple.currentUrls.map((currentUrl, index) => ({
 				...item,
-				label: multiple.numberedLabel + ' ' + (index + 1),
+				label: multiple.numberedLabel + '_' + (index + 1),
 				file: null,
 				currentUrl,
 			})),
 			...multiple.files.map((file, fileIndex) => ({
 				...item,
-				label: multiple.numberedLabel + ' ' + (multiple.currentUrls.length + fileIndex + 1),
+				label: multiple.numberedLabel + '_' + (multiple.currentUrls.length + fileIndex + 1),
 				currentUrl: undefined,
 				file,
 				fileIndex,

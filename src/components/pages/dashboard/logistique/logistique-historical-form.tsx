@@ -61,8 +61,10 @@ import PrimaryLoadingButton from '@/components/htmlElements/buttons/primaryLoadi
 import ApiProgress from '@/components/formikElements/apiLoading/apiProgress/apiProgress';
 import ApiAlert from '@/components/formikElements/apiLoading/apiAlert/apiAlert';
 import NoPermission from '@/components/shared/noPermission/noPermission';
-import { logisticsFormPayload } from '@/utils/apiHelpers';
-import { LogistiqueDocumentsFormCard } from '@/components/pages/dashboard/logistique/logistique-documents-card';
+import {
+	LogistiqueDocumentsFormCard,
+	useLogisticsAttachments,
+} from '@/components/pages/dashboard/logistique/logistique-documents-card';
 import { useInitAccessToken } from '@/contexts/InitContext';
 import { getInitStateToken, getUserCompaniesState } from '@/store/selectors';
 import { useGetUserCompaniesQuery } from '@/store/services/company';
@@ -245,11 +247,12 @@ const toPayload = (
 	isEditMode: boolean,
 	excludeImportTitle = false,
 	titleOnly = false,
+	forceMultipart = false,
 ): Partial<LogistiqueFormValues> | FormData => {
 	const payload = toPayloadObject(values, isEditMode, excludeImportTitle, titleOnly);
 	const hasFiles = documentFields.some((field) => payload[field] instanceof File);
 
-	if (!hasFiles) {
+	if (!hasFiles && !forceMultipart) {
 		documentFields.forEach((field) => delete payload[field]);
 		return payload as Partial<LogistiqueFormValues>;
 	}
@@ -394,7 +397,6 @@ const LogistiqueForm: FC<Props> = ({ session, company_id, id }) => {
 	const [isPending, setIsPending] = useState(false);
 	const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
 	const [selectedDocumentField, setSelectedDocumentField] = useState<LogistiqueDocumentField>('titre_importation_file');
-	const [originalFiles, setOriginalFiles] = useState<File[]>([]);
 
 	const proformas = (() => {
 		if (!proformasData) return [] as Partial<FactureClass>[];
@@ -425,7 +427,7 @@ const LogistiqueForm: FC<Props> = ({ session, company_id, id }) => {
 			request.statut === 'approved',
 	);
 	const proposalMode = query.get('proposer') === '1';
-	const multipleOriginals = proposalMode && selectedStep === 'expedition';
+	const attachments = useLogisticsAttachments(order, selectedStep);
 	const canPropose =
 		proposalMode &&
 		canManage &&
@@ -506,11 +508,13 @@ const LogistiqueForm: FC<Props> = ({ session, company_id, id }) => {
 								const submission = {
 									id,
 									data: (() => {
-										const data = toPayload(values, true, !canEditImportTitle, isTitleOnlyEditor);
+										const uploads = Object.entries(attachments.uploads).filter(([key]) => allows(key.slice(0, -1)));
+										const data = toPayload(values, true, !canEditImportTitle, isTitleOnlyEditor, uploads.length > 0);
 										if (data instanceof FormData) {
 											[...data.keys()].forEach((field) => {
 												if (!allows(field)) data.delete(field);
 											});
+											uploads.forEach(([key, files]) => files.forEach((file) => data.append(key, file)));
 											data.set('etape', selectedStep);
 											if (correction) data.set('correction_id', String(correction.id));
 										} else {
@@ -526,20 +530,9 @@ const LogistiqueForm: FC<Props> = ({ session, company_id, id }) => {
 									})(),
 								};
 								if (proposalMode) {
-									const files = multipleOriginals ? originalFiles : [];
 									const data = submission.data;
-									if (data instanceof FormData) {
-										data.set('action', 'historical');
-										files.forEach((file) => data.append('documents_originaux_files', file));
-									}
-									const proposalData =
-										data instanceof FormData
-											? data
-											: logisticsFormPayload({
-													...data,
-													action: 'historical',
-													...(files.length ? { documents_originaux_files: files } : {}),
-												});
+									if (data instanceof FormData) data.set('action', 'historical');
+									const proposalData = data instanceof FormData ? data : { ...data, action: 'historical' };
 									await proposeChange({
 										id,
 										data: logisticsChangeProposal(proposalData, selectedStep, values.correction_remarque ?? ''),
@@ -1390,26 +1383,7 @@ const LogistiqueForm: FC<Props> = ({ session, company_id, id }) => {
 																	label: documentLabels[field],
 																	file: formik.values[field],
 																	currentUrl: order?.[field] ?? null,
-																	multiple:
-																		multipleOriginals && field === 'documents_originaux_file'
-																			? {
-																					files: originalFiles,
-																					currentUrls: [
-																						...(order?.documents_originaux_file
-																							? [order.documents_originaux_file]
-																							: []),
-																						...(order?.documents ?? [])
-																							.filter(
-																								(document) =>
-																									document.champ === 'documents_originaux_files' &&
-																									document.etape === 'expedition',
-																							)
-																							.map((document) => document.url),
-																					],
-																					numberedLabel: 'Document original',
-																					onChange: setOriginalFiles,
-																				}
-																			: undefined,
+																	multiple: attachments.multiple(field),
 																}))}
 																selectedField={
 																	editableDocumentFields.includes(selectedDocumentField)

@@ -117,6 +117,16 @@ describe('LogistiqueForm historical dossier editing', () => {
 		expect(mockEdit.mock.calls[0][0].data).not.toHaveProperty('fournisseur');
 	});
 
+	it('saves every original in the current expedition step', async () => {
+		await renderForm();
+		const files = ['a.pdf', 'b.pdf'].map((name) => new File([name], name, { type: 'application/pdf' }));
+		fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files } });
+		expect(screen.getByText('Document original_2')).toBeInTheDocument();
+		fireEvent.click(screen.getByRole('button', { name: t.common.save }));
+		await waitFor(() => expect(mockEdit).toHaveBeenCalled());
+		expect(mockEdit.mock.calls[0][0].data.getAll('documents_originaux_files')).toEqual(files);
+	});
+
 	it('denies legacy edits outside the user company', async () => {
 		(useGetUserCompaniesQuery as jest.Mock).mockReturnValue({ data: [{ id: 34, role: 'Caissier' }] });
 		(useGetLogistiqueQuery as jest.Mock).mockReturnValue({ data: { ...order, responsable: 28 } });

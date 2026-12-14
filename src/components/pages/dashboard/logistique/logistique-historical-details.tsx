@@ -99,10 +99,16 @@ export function LogistiqueHistoricalDetails({
 	isAddingProcessNote,
 	handleAddProcessNote,
 }: LogistiqueHistoricalDetailsProps) {
-	const expeditionDocuments = (order?.documents ?? []).filter(
+	const numberedDocuments = (order?.documents ?? []).filter((document) =>
+		['documents_originaux_file', 'documents_originaux_files', 'justificatifs_file', 'justificatifs_files'].includes(
+			document.champ ?? '',
+		),
+	);
+	const stepDocuments = numberedDocuments.filter(
 		(document) =>
-			document.etape === 'expedition' &&
-			(document.champ === 'documents_originaux_file' || document.champ === 'documents_originaux_files'),
+			(selectedStep === 7 && order?.statut === 'Clôture') ||
+			document.etape ===
+				({ 0: 'dossier', 4: 'expedition', 5: 'transit', 7: 'couts' } as Record<number, string>)[selectedStep],
 	);
 	return (
 		<DetailCard title={workflowSteps[selectedStep]} icon={<DescriptionIcon color="primary" />}>
@@ -451,7 +457,7 @@ export function LogistiqueHistoricalDetails({
 					</DetailSection>
 				)}
 
-				{[1, 2, 4, 7].includes(selectedStep) && (
+				{([1, 2, 4, 7].includes(selectedStep) || stepDocuments.length > 0) && (
 					<LogistiqueDocumentsViewCard
 						items={[
 							...documentFields
@@ -464,21 +470,20 @@ export function LogistiqueHistoricalDetails({
 											swift_file: 2,
 											documents_originaux_file: 4,
 											justificatifs_file: 7,
-										})[field] === selectedStep &&
-										(field !== 'documents_originaux_file' || expeditionDocuments.length === 0),
+										})[field] === selectedStep && !numberedDocuments.some((document) => document.champ === field),
 								)
 								.map((field) => ({
 									field,
 									label: documentLabels[field],
 									currentUrl: order?.[field] ?? null,
 								})),
-							...(selectedStep === 4 || (selectedStep === 7 && order?.statut === 'Clôture')
-								? expeditionDocuments.map((document) => ({
-										field: 'documents_originaux_file' as const,
-										label: [document.etape_label, document.libelle].filter(Boolean).join(' · '),
-										currentUrl: document.url,
-									}))
-								: []),
+							...stepDocuments.map((document) => ({
+								field: document.champ?.startsWith('justificatifs')
+									? ('justificatifs_file' as const)
+									: ('documents_originaux_file' as const),
+								label: [document.etape_label, document.libelle].filter(Boolean).join(' · '),
+								currentUrl: document.url,
+							})),
 						]}
 					/>
 				)}

@@ -57,7 +57,7 @@ import { useFormik } from 'formik';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { toFormikValidationSchema } from 'zod-formik-adapter';
-import { LogistiqueDocumentsFormCard } from './logistique-documents-card';
+import { LogistiqueDocumentsFormCard, useLogisticsAttachments } from './logistique-documents-card';
 import FormCard, { full } from './supplier-purchase-form-card';
 import SupplierPurchaseFormFields from './supplier-purchase-form-fields';
 const inputTheme = textInputTheme();
@@ -97,7 +97,7 @@ export default function SupplierPurchaseFormContent({
 	const errorSummary = useRef<HTMLDivElement>(null);
 	const [warnings, setWarnings] = useState<string[]>([]);
 	const [proformaRead, setProformaRead] = useState(false);
-	const [originalFiles, setOriginalFiles] = useState<File[]>([]);
+	const attachments = useLogisticsAttachments(order, mode);
 	const [search, setSearch] = useState('');
 	const [articleModalOpen, setArticleModalOpen] = useState(false);
 	const [createdArticles, setCreatedArticles] = useState<ArticleClass[]>([]);
@@ -476,8 +476,7 @@ export default function SupplierPurchaseFormContent({
 							documents_originaux_requis: values.documents_originaux_requis,
 							statut_documents_originaux: values.documents_originaux_requis ? values.statut_documents_originaux : '',
 							remarque: values.remarque,
-							...(originalFiles.length ? { documents_originaux_files: originalFiles } : {}),
-							...(values.justificatifs_file ? { justificatifs_file: values.justificatifs_file } : {}),
+							...attachments.uploads,
 						};
 					else if (mode === 'transit')
 						data = {
@@ -499,8 +498,7 @@ export default function SupplierPurchaseFormContent({
 							]),
 							statut: transitAfterReceipt || order?.statut === 'Dédouanement' ? order!.statut : 'Transit',
 							remarque: values.remarque,
-							...(originalFiles.length ? { documents_originaux_files: originalFiles } : {}),
-							...(values.justificatifs_file ? { justificatifs_file: values.justificatifs_file } : {}),
+							...attachments.uploads,
 						};
 					else if (mode === 'reception')
 						data = managedReceipt
@@ -527,7 +525,7 @@ export default function SupplierPurchaseFormContent({
 						data = {
 							action: 'progression',
 							cout_achat_mad: values.cout_achat_mad?.trim() ? values.cout_achat_mad : null,
-							...(values.justificatifs_file ? { justificatifs_file: values.justificatifs_file } : {}),
+							...attachments.uploads,
 							...pick([
 								'cout_transport',
 								'frais_transit',
@@ -615,12 +613,6 @@ export default function SupplierPurchaseFormContent({
 		justificatifs_file: mode === 'remarque' ? 'Fichier joint à la remarque' : 'Justificatif',
 		swift_file: 'Justificatif bancaire',
 	};
-	const originalUrls = [
-		...(order?.documents_originaux_file ? [order.documents_originaux_file] : []),
-		...(order?.documents ?? [])
-			.filter((document) => document.champ === 'documents_originaux_files' && document.etape === mode)
-			.map((document) => document.url),
-	];
 	const items = requiredFileNames.map((field) => ({
 		field,
 		label: documentLabels[field],
@@ -628,15 +620,7 @@ export default function SupplierPurchaseFormContent({
 		currentUrl:
 			mode === 'remarque' ? undefined : field === 'swift_file' ? installment?.justificatif_file : order?.[field],
 		error: attempted && typeof formik.errors[field] === 'string' ? formik.errors[field] : undefined,
-		multiple:
-			(mode === 'expedition' || mode === 'transit') && field === 'documents_originaux_file'
-				? {
-						files: originalFiles,
-						currentUrls: originalUrls,
-						numberedLabel: 'Document original',
-						onChange: setOriginalFiles,
-					}
-				: undefined,
+		multiple: mode === 'remarque' ? undefined : attachments.multiple(field),
 	}));
 	async function changeDocument(field: LogistiqueDocumentField, file: File | null) {
 		if (mode === 'proforma') {

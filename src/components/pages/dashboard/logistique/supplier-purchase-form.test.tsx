@@ -502,7 +502,7 @@ it('uploads the selected cost document with the manual MAD amount', async () => 
 	const body = mockPurchase.mock.calls[0][0].data as FormData;
 	expect(body).toBeInstanceOf(FormData);
 	expect(body.get('cout_achat_mad')).toBe('440');
-	expect(body.get('justificatifs_file')).toBe(file);
+	expect(body.getAll('justificatifs_files')).toEqual([file]);
 });
 
 it('reads a revised supplier proforma into the form without submitting it', async () => {
@@ -529,6 +529,31 @@ it('reads a revised supplier proforma into the form without submitting it', asyn
 	);
 	expect(screen.queryByText(/Champs à vérifier ou à renseigner/)).not.toBeInTheDocument();
 	expect(mockPurchase).not.toHaveBeenCalled();
+});
+
+it('keeps existing files and removes only the selected proof after a multi-file drop', async () => {
+	(useGetLogistiqueQuery as jest.Mock).mockReturnValue({
+		data: { ...order, justificatifs_file: '/media/previous.pdf' },
+	});
+	await renderForm('transit');
+	const a = new File(['a'], 'one.pdf', { type: 'application/pdf' });
+	const b = new File(['b'], 'two.pdf', { type: 'application/pdf' });
+	const c = new File(['c'], 'three.pdf', { type: 'application/pdf' });
+	fireEvent.drop(screen.getByRole('button', { name: /Déposez les fichiers ici/ }), {
+		dataTransfer: { files: [a, b] },
+	});
+	fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [c] } });
+	expect(screen.getByText(/previous.pdf/)).toBeInTheDocument();
+	expect(screen.getByText('Justificatif_4')).toBeInTheDocument();
+	fireEvent.click(screen.getAllByRole('button', { name: 'Supprimer' })[1]);
+	expect(screen.queryByText(/two.pdf/)).not.toBeInTheDocument();
+	expect(screen.queryByText('Justificatif_4')).not.toBeInTheDocument();
+	expect(screen.getByText('Justificatif_3')).toBeInTheDocument();
+	save();
+	await waitFor(() => expect(mockPurchase).toHaveBeenCalled());
+	const body = mockPurchase.mock.calls[0][0].data as FormData;
+	expect(body.getAll('justificatifs_files')).toEqual([a, c]);
+	expect(body.has('documents_originaux_files')).toBe(false);
 });
 
 it('sends every original from Transit and keeps previously attached files visible', async () => {
@@ -624,7 +649,11 @@ it('keeps successive original document selections in the Expédition correction'
 			statut: 'Transit',
 			date_expedition_reelle: '2026-11-26',
 			documents_originaux_file: '/media/ancien.pdf',
-			documents: [{ champ: 'documents_originaux_files', etape: 'transit', url: '/media/transit-only.pdf' }],
+			documents: [
+				{ champ: 'documents_originaux_files', etape: 'transit', url: '/media/transit-only.pdf' },
+				{ champ: 'justificatifs_files', etape: 'expedition', url: '/media/saved.pdf' },
+				{ champ: 'justificatifs_files', etape: 'transit', url: '/media/transit-only-proof.pdf' },
+			],
 			workflow: {
 				etape_courante: 'transit',
 				etapes: [{ key: 'expedition', completed: true, accessible: true }],
@@ -632,6 +661,15 @@ it('keeps successive original document selections in the Expédition correction'
 		},
 	});
 	await renderForm('expedition&proposer=1');
+	const proofInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+	expect(proofInput.multiple).toBe(true);
+	const proofA = new File(['1'], 'proof.pdf', { type: 'application/pdf' });
+	const proofB = new File(['2'], 'proof.pdf', { type: 'application/pdf' });
+	fireEvent.change(proofInput, { target: { files: [proofA] } });
+	fireEvent.change(proofInput, { target: { files: [proofB] } });
+	expect(screen.getByText('Justificatif_1')).toBeInTheDocument();
+	expect(screen.getByText('Justificatif_2')).toBeInTheDocument();
+	expect(screen.getByText('Justificatif_3')).toBeInTheDocument();
 	fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Libellé' }));
 	fireEvent.click(screen.getByRole('option', { name: 'Documents originaux' }));
 	const input = document.querySelector('input[type="file"]') as HTMLInputElement;
@@ -640,9 +678,9 @@ it('keeps successive original document selections in the Expédition correction'
 	const certificate = new File(['%PDF-1.4 certificate'], 'certificat.pdf', { type: 'application/pdf' });
 	fireEvent.change(input, { target: { files: [packingList] } });
 	fireEvent.change(input, { target: { files: [certificate] } });
-	expect(screen.getByText('Document original 1')).toBeInTheDocument();
-	expect(screen.getByText('Document original 2')).toBeInTheDocument();
-	expect(screen.getByText('Document original 3')).toBeInTheDocument();
+	expect(screen.getByText('Document original_1')).toBeInTheDocument();
+	expect(screen.getByText('Document original_2')).toBeInTheDocument();
+	expect(screen.getByText('Document original_3')).toBeInTheDocument();
 	expect(screen.queryByText(/transit-only/)).not.toBeInTheDocument();
 	fireEvent.change(screen.getByRole('textbox', { name: /Motif de la modification/ }), {
 		target: { value: 'Ajouter la liste de colisage et le certificat.' },
@@ -653,6 +691,8 @@ it('keeps successive original document selections in the Expédition correction'
 	expect(body.get('action')).toBe('demander_modification');
 	expect(body.get('etape')).toBe('expedition');
 	expect(body.getAll('documents_originaux_files')).toEqual([packingList, certificate]);
+	expect(body.getAll('justificatifs_files')).toEqual([proofA, proofB]);
+	expect(body.has('justificatifs_file')).toBe(false);
 });
 
 it('proposes revised purchase terms and total while installments are still unsubmitted', async () => {
