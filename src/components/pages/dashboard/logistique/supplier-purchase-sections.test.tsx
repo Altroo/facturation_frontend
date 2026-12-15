@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { PurchaseHistory, PurchaseReceipts } from './supplier-purchase-sections';
+import { ProposalComparison, PurchaseHistory, PurchaseReceipts } from './supplier-purchase-sections';
 import type { LogistiqueEvent, LogistiqueOrder } from '@/types/logistiqueTypes';
 
 const event = (overrides: Partial<LogistiqueEvent> = {}): LogistiqueEvent => ({
@@ -198,4 +198,43 @@ test('an unchanged status with an unknown start does not use the event date as i
 	);
 	expect(screen.getAllByText('Date non renseignée')).toHaveLength(2);
 	expect(screen.getByText('Après').parentElement!.querySelector('time')).toBeNull();
+});
+
+test('a proposal highlights the edited line and keeps the full original order available by page', () => {
+	const rows = Array.from({ length: 857 }, (_, i) => 'REF' + (i + 1));
+	const before = rows.join('\n');
+	rows[263] = 'Nouvelle quantité';
+	render(<ProposalComparison field="lignes" before={before} after={rows.join('\n')} />);
+	expect(screen.getByText('1 ligne différente sur 857')).toBeInTheDocument();
+	expect(screen.getByText('Ligne 264')).toBeInTheDocument();
+	expect(screen.getByText('REF264')).toBeInTheDocument();
+	expect(screen.getByText('Nouvelle quantité')).toBeInTheDocument();
+	expect(screen.queryByText('REF1')).not.toBeInTheDocument();
+	fireEvent.click(screen.getByRole('button', { name: 'Toutes les lignes' }));
+	expect(screen.getAllByText('REF1')).toHaveLength(2);
+	fireEvent.click(screen.getByRole('button', { name: 'Page 172' }));
+	expect(screen.getAllByText('REF857')).toHaveLength(2);
+	fireEvent.click(screen.getByRole('button', { name: 'Différences uniquement' }));
+	expect(screen.getByText('Ligne 264')).toBeInTheDocument();
+});
+
+test('a removed line remains visible when the article counts differ', () => {
+	render(<ProposalComparison field="lignes" before={'A\nB'} after="A" />);
+	expect(screen.getByText('B')).toBeInTheDocument();
+	expect(screen.getByText('Non renseigné')).toBeInTheDocument();
+	expect(screen.getAllByText('A')).toHaveLength(2);
+});
+
+test('receipts paginate large orders and still calculate progress over every line', () => {
+	const lignes = Array.from({ length: 11 }, (_, i) => ({
+		...order.lignes![0],
+		id: i + 1,
+		designation: 'Produit ' + (i + 1),
+		received_quantity: i === 10 ? '4.500' : '0.000',
+	}));
+	render(<PurchaseReceipts order={{ ...order, lignes }} stockEnabled />);
+	expect(screen.getByText('Réception partielle')).toBeInTheDocument();
+	expect(screen.queryByText('Produit 11')).not.toBeInTheDocument();
+	fireEvent.click(screen.getByRole('button', { name: 'Page suivante' }));
+	expect(screen.getByText('Produit 11')).toBeInTheDocument();
 });

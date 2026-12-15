@@ -43,6 +43,7 @@ import ApiProgress from '@/components/formikElements/apiLoading/apiProgress/apiP
 import ActionModals from '@/components/htmlElements/modals/actionModal/actionModals';
 import NoPermission from '@/components/shared/noPermission/noPermission';
 import { LogistiqueDocumentsViewCard } from './logistique-documents-card';
+import SupplierPurchaseArticlesGrid from './supplier-purchase-articles-grid';
 import SupplierPurchaseSteps from './supplier-purchase-steps';
 import { PurchaseHistory, PurchaseReceipts } from './supplier-purchase-sections';
 import { useInitAccessToken } from '@/contexts/InitContext';
@@ -158,7 +159,8 @@ export default function SupplierPurchase({ session, company_id, id }: Logistique
 	const canManage = !!company?.role && logistiqueManagerRoles.has(company.role);
 	const cancelled = order?.statut_global === 'Annulé';
 	const needsAdoption = !!order?.can_adopt_supplier_workflow;
-	const hasUnconfirmedSourceLines = !!order?.lignes?.some((line) => line.proforma || line.source_line || line.client);
+	const purchaseLines = order?.lignes?.filter((line) => !line.proforma && !line.source_line && !line.client);
+	const hasUnconfirmedSourceLines = purchaseLines?.length !== order?.lignes?.length;
 	const hasProformaDetails =
 		!!order &&
 		(order.numero_proforma_fournisseur ||
@@ -807,22 +809,6 @@ export default function SupplierPurchase({ session, company_id, id }: Logistique
 															valeurs ne sont pas reprises comme achats confirmés.
 														</Alert>
 													)}
-													{order.lignes
-														?.filter((line) => !line.proforma && !line.source_line && !line.client)
-														.map((line) => (
-															<Box
-																key={line.id}
-																sx={{ p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}
-															>
-																<Typography variant="subtitle2">
-																	{line.article_reference} : {line.designation}
-																</Typography>
-																<Typography variant="body2">
-																	Quantité : {formatNumberWithSpaces(line.quantity, 3)} · Prix unitaire d’achat :{' '}
-																	{money(line.prix_achat, line.devise_prix_achat)}
-																</Typography>
-															</Box>
-														))}
 													<Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
 														{[
 															['Anomalie de prix', order.ecart_prix_proforma],
@@ -858,6 +844,9 @@ export default function SupplierPurchase({ session, company_id, id }: Logistique
 												</>
 											)}
 										</DetailCard>
+									)}
+									{selectedStep === 'proforma' && !!purchaseLines?.length && (
+										<SupplierPurchaseArticlesGrid lines={purchaseLines} currency={order.devise} />
 									)}
 									{['titre', 'paiement', 'solde'].includes(selectedStep) && bank}
 									{selectedStep === 'production' && preparation}

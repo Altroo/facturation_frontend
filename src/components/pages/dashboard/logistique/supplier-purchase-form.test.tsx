@@ -214,7 +214,7 @@ describe('SupplierPurchaseForm', () => {
 		fireEvent.change(screen.getByRole('textbox', { name: /N° de proforma fournisseur/ }), {
 			target: { value: 'PRESERVED-PF' },
 		});
-		fireEvent.click(screen.getByRole('button', { name: 'Ajouter un article' }));
+		fireEvent.click(screen.getByRole('button', { name: /Ajouter article/i }));
 		const field = screen
 			.getByRole('combobox', { name: /Article : référence et désignation/ })
 			.closest('.MuiInputBase-root')!;
@@ -744,7 +744,7 @@ it('proposes revised purchase terms and total while installments are still unsub
 	fireEvent.click(await screen.findByRole('option', { name: /lettre de crédit/ }));
 	expect(screen.getByText(/Les nouvelles conditions d’achat/)).toBeVisible();
 	expect(screen.getByRole('combobox', { name: /Article : référence et désignation/ })).toBeEnabled();
-	fireEvent.click(screen.getByRole('button', { name: 'Ajouter un article' }));
+	fireEvent.click(screen.getByRole('button', { name: /Ajouter article/i }));
 	expect(screen.getAllByRole('combobox', { name: /Article : référence et désignation/ })).toHaveLength(2);
 	fireEvent.click(screen.getByRole('button', { name: 'Retirer l’article 2' }));
 	const price = screen.getByRole('textbox', { name: /Prix unitaire d’achat/ });

@@ -449,7 +449,7 @@ const DashboardContent: FC<DashboardContentProps> = ({ session, company_id }) =>
 		total_commandes: supplier.total_commandes,
 		cout_total: supplier.cout_total,
 	}));
-	const maxSupplierCost = Math.max(...supplierKpis.map((supplier) => numericValue(supplier.cout_total)), 1);
+	const maxSupplierCost = Math.max(...supplierKpis.map((supplier) => numericValue(supplier.cout_total)), 0) || 1;
 	const maxSupplierOrders = Math.max(...supplierKpis.map((supplier) => supplier.total_commandes), 1);
 
 	return (
@@ -466,7 +466,7 @@ const DashboardContent: FC<DashboardContentProps> = ({ session, company_id }) =>
 			<Box
 				sx={{
 					display: 'grid',
-					gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(3, minmax(0, 1fr))' },
+					gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' },
 					gap: 2,
 					mb: 3,
 				}}
@@ -555,8 +555,8 @@ const DashboardContent: FC<DashboardContentProps> = ({ session, company_id }) =>
 					<Box sx={{ display: 'grid', gap: 1.25 }}>
 						{supplierKpis.map((supplier, index) => {
 							const costValue = numericValue(supplier.cout_total);
-							const costPercent = Math.max(5, Math.round((costValue / maxSupplierCost) * 100));
-							const orderPercent = Math.max(5, Math.round((supplier.total_commandes / maxSupplierOrders) * 100));
+							const costPercent = Math.max(0, Math.round((costValue / maxSupplierCost) * 100));
+							const orderPercent = Math.max(0, Math.round((supplier.total_commandes / maxSupplierOrders) * 100));
 							return (
 								<Box
 									key={supplier.id}

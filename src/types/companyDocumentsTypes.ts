@@ -16,7 +16,7 @@ import type {
 	FactureClass,
 	ReglementClass,
 } from '@/models/classes';
-import type { GridColDef, GridFilterModel } from '@mui/x-data-grid';
+import type { DataGridProps, GridValidRowModel, GridColDef, GridFilterModel } from '@mui/x-data-grid';
 import type { ComponentType, Dispatch, ReactNode, RefObject, SetStateAction } from 'react';
 import type { SelectedArticlePopupValues } from '@/types/articleTypes';
 
@@ -858,10 +858,15 @@ export interface TotalsCardProps {
 	showDiscountTotal?: boolean;
 }
 
-export interface LinesGridProps {
-	rows: Array<DeviFactureLineFormValues>;
+export interface LinesGridProps<Row extends GridValidRowModel = DeviFactureLineFormValues> {
+	rows: Row[];
 	title: string;
-	columns: GridColDef[];
-	onAddClick: () => void;
+	columns: GridColDef<Row>[];
+	onAddClick?: () => void;
 	isLoading: boolean;
+	gridProps?: Pick<
+		DataGridProps<Row>,
+		'apiRef' | 'initialState' | 'ignoreDiacritics' | 'rowHeight' | 'sx' | 'aria-label'
+	>;
+	children?: ReactNode;
 }

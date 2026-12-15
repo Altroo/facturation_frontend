@@ -2,29 +2,13 @@
 
 import LogistiqueParameterSelect from './logistique-parameter-select';
 
-import { purchaseLineFromArticle, withPurchaseLines } from '@/utils/logisticsPurchaseLines';
-import CustomAutoCompleteSelect from '@/components/formikElements/customAutoCompleteSelect/customAutoCompleteSelect';
-import PrimaryLoadingButton from '@/components/htmlElements/buttons/primaryLoadingButton/primaryLoadingButton';
-import Controls from '@/styles/dashboard/logistique/logistique-controls.module.sass';
-import type { DropDownType } from '@/types/accountTypes';
+import SupplierPurchaseArticlesGrid from './supplier-purchase-articles-grid';
 import type { SupplierPurchaseProformaFieldsProps } from '@/types/supplierPurchaseTypes';
 import { PURCHASE_CONDITIONS } from '@/utils/rawData';
-import { textInputTheme } from '@/utils/themes';
-import {
-	Add,
-	CalendarToday,
-	CheckCircle,
-	Delete,
-	Description,
-	Inventory,
-	Notes,
-	Payment,
-	Public,
-	Scale,
-} from '@mui/icons-material';
-import { Alert, Box, Button, IconButton, Stack, Typography } from '@mui/material';
-import FormCard, { full, grid } from './supplier-purchase-form-card';
-const inputTheme = textInputTheme();
+import { CalendarToday, CheckCircle, Description, Notes, Payment, Public, Scale } from '@mui/icons-material';
+import { Alert, Stack, Typography } from '@mui/material';
+import FormCard, { full } from './supplier-purchase-form-card';
+
 export default function SupplierPurchaseProformaFields({
 	companyId,
 	order,
@@ -75,155 +59,40 @@ export default function SupplierPurchaseProformaFields({
 					Number(formik.values.montant_proforma_fournisseur) !== Number(order.montant_proforma_fournisseur) &&
 					full(<Alert severity="info">Les échéances seront recalculées après approbation de la correction.</Alert>)}
 			</FormCard>
-			<FormCard key="lignes" title="Articles de la proforma fournisseur" icon={<Inventory color="primary" />}>
-				{full(
-					<Typography variant="body2" color="text.secondary">
-						{linesLocked
-							? 'Les articles sont en lecture seule après l’engagement du paiement ou de la réception.'
-							: 'Renseignez les quantités et prix d’achat du document fournisseur.'}
-					</Typography>,
-				)}
-				{formik.values.lignes.map((line, index) => {
-					const selected = line.article
-						? { value: String(line.article), code: `${line.article_reference} : ${line.designation}` }
-						: null;
-					const options: DropDownType[] = (articles ?? [])
-						.filter((article) => article.id)
-						.map((article) => ({
-							value: String(article.id),
-							code: `${article.reference ?? ''} : ${article.designation ?? ''}`,
-						}));
-					if (selected && !options.some((entry) => entry.value === selected.value)) options.unshift(selected);
-					return (
-						<Box
-							key={index}
-							sx={{ gridColumn: { md: '1 / -1' }, p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}
-						>
-							<Stack spacing={2}>
-								<Box className={Controls.articleSelectorRow}>
-									<CustomAutoCompleteSelect
-										placeholder={t.logistique.placeholders.article}
-										id={`lignes.${index}.article`}
-										label="Article : référence et désignation"
-										serverFiltered
-										items={options}
-										value={selected}
-										onInputChange={(_, input, reason) => {
-											if (reason === 'input') setSearch(input);
-										}}
-										onChange={(_, entry) => {
-											if (entry && String(line.article) === entry.value) return;
-											const article = articles.find((item) => String(item.id) === entry?.value);
-											const updated = purchaseLineFromArticle(
-												article,
-												formik.values.devise_proforma_fournisseur,
-												line.quantity,
-											);
-											const next = formik.values.lignes.map((item, position) => (position === index ? updated : item));
-											void formik.setValues((previous) => withPurchaseLines(previous, next, articles));
-										}}
-										onBlur={() => formik.setFieldTouched(`lignes.${index}.article`, true)}
-										helperText={errorFor(`lignes.${index}.article`)}
-										error={!!errorFor(`lignes.${index}.article`)}
-										disabled={disabled || linesLocked}
-										required
-										fullWidth
-										size="small"
-										theme={inputTheme}
-										startIcon={<Inventory fontSize="small" />}
-										endIcon={
-											!linesLocked && (
-												<Button
-													size="small"
-													variant="outlined"
-													disabled={disabled}
-													onClick={() => void addNewArticle()}
-													className={Controls.inlineAction}
-												>
-													{t.common.add}
-												</Button>
-											)
-										}
-										noOptionsText={loadingArticles ? 'Recherche en cours…' : 'Aucun article trouvé'}
-									/>
-									{!linesLocked && (
-										<IconButton
-											size="small"
-											color="error"
-											disabled={disabled}
-											title={t.common.delete}
-											className={Controls.articleDeleteAction}
-											aria-label={`Retirer l’article ${index + 1}`}
-											onClick={() =>
-												formik.setValues((previous) =>
-													withPurchaseLines(
-														previous,
-														previous.lignes.filter((_, position) => position !== index),
-														articles,
-													),
-												)
-											}
-										>
-											<Delete fontSize="small" />
-										</IconButton>
-									)}
-								</Box>
-								<Box sx={grid}>
-									{number(`lignes.${index}.quantity`, 'Quantité achetée', <Inventory fontSize="small" />, 3, true)}
-									{number(
-										`lignes.${index}.prix_achat`,
-										`Prix unitaire d’achat (${formik.values.devise_proforma_fournisseur})`,
-										<Payment fontSize="small" />,
-										2,
-										true,
-									)}
-								</Box>
-							</Stack>
-						</Box>
-					);
-				})}
-				{full(
-					<Typography variant="subtitle2">
-						Total des articles :{' '}
-						{articlesTotal.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
-						{formik.values.devise_proforma_fournisseur}
-					</Typography>,
-				)}
-				{formik.values.lignes.length > 0 &&
-					formik.values.lignes.every((line) => line.quantity && line.prix_achat) &&
-					Number(formik.values.montant_proforma_fournisseur) > 0 &&
-					Math.abs(articlesTotal - Number(formik.values.montant_proforma_fournisseur)) >= 0.01 &&
-					full(
-						<Alert severity="warning">
-							Le total des articles diffère du montant de la proforma fournisseur. Vérifiez les quantités, les prix, les
-							remises et les frais du document avant de valider.
-						</Alert>,
+			<SupplierPurchaseArticlesGrid
+				lines={formik.values.lignes}
+				currency={formik.values.devise_proforma_fournisseur}
+				editor={
+					linesLocked
+						? undefined
+						: { formik, articles, addNewArticle, disabled, errorFor, loadingArticles, setSearch, t }
+				}
+			>
+				<Stack spacing={2} sx={{ mt: 2 }}>
+					{linesLocked && (
+						<Typography variant="body2" color="text.secondary">
+							Les articles sont en lecture seule après l’engagement du paiement ou de la réception.
+						</Typography>
 					)}
-				{!linesLocked &&
-					full(
-						<PrimaryLoadingButton
-							buttonText="Ajouter un article"
-							size="small"
-							loading={false}
-							active={!disabled}
-							inverted
-							startIcon={<Add />}
-							onClick={() =>
-								formik.setFieldValue('lignes', [
-									...formik.values.lignes,
-									{
-										article: null,
-										article_reference: '',
-										designation: '',
-										quantity: '1',
-										prix_achat: '',
-										expected_emplacement: null,
-									},
-								])
-							}
-						/>,
+					{full(
+						<Typography variant="subtitle2">
+							Total des articles :{' '}
+							{articlesTotal.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
+							{formik.values.devise_proforma_fournisseur}
+						</Typography>,
 					)}
-			</FormCard>
+					{formik.values.lignes.length > 0 &&
+						formik.values.lignes.every((line) => line.quantity && line.prix_achat) &&
+						Number(formik.values.montant_proforma_fournisseur) > 0 &&
+						Math.abs(articlesTotal - Number(formik.values.montant_proforma_fournisseur)) >= 0.01 &&
+						full(
+							<Alert severity="warning">
+								Le total des articles diffère du montant de la proforma fournisseur. Vérifiez les quantités, les prix,
+								les remises et les frais du document avant de valider.
+							</Alert>,
+						)}
+				</Stack>
+			</SupplierPurchaseArticlesGrid>
 			<FormCard key="controle" title="Conditions d’achat et contrôle" icon={<CheckCircle color="primary" />}>
 				{full(
 					autocomplete(

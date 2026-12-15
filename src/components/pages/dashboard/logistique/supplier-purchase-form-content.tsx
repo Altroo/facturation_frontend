@@ -1,6 +1,5 @@
 'use client';
 
-import { purchaseLineFromArticle, withPurchaseLines } from '@/utils/logisticsPurchaseLines';
 import { ArticleFormContent } from '../articles/articles-form';
 import type { ArticleClass } from '@/models/classes';
 import { logisticsFormPayload as payload } from '@/utils/apiHelpers';
@@ -99,11 +98,9 @@ export default function SupplierPurchaseFormContent({
 	const [proformaRead, setProformaRead] = useState(false);
 	const attachments = useLogisticsAttachments(order, mode);
 	const [search, setSearch] = useState('');
-	const [articleModalOpen, setArticleModalOpen] = useState(false);
+	const [articleModal, setArticleModal] = useState<{ selectArticle: (article: ArticleClass) => void } | null>(null);
 	const [createdArticles, setCreatedArticles] = useState<ArticleClass[]>([]);
-	const addNewArticle = async () => {
-		setArticleModalOpen(true);
-	};
+	const addNewArticle = (selectArticle: (article: ArticleClass) => void) => setArticleModal({ selectArticle });
 	const deferredSearch = useDeferredValue(search);
 	const [selectedDocument, setSelectedDocument] = useState<LogistiqueDocumentField>(
 		mode === 'proforma'
@@ -270,6 +267,9 @@ export default function SupplierPurchaseFormContent({
 				id: line.id,
 				article: line.article,
 				origin_name: line.expected_emplacement_name ?? '',
+				photo: line.photo,
+				categorie_name: line.categorie_name,
+				unite_name: line.unite_name,
 				brand_name: line.marque_name ?? '',
 				article_reference: line.article_reference,
 				designation: line.designation,
@@ -742,27 +742,19 @@ export default function SupplierPurchaseFormContent({
 	]);
 	return (
 		<Stack spacing={3} sx={{ p: { xs: 2, md: 3 }, width: '100%' }}>
-			<Dialog open={articleModalOpen} onClose={() => setArticleModalOpen(false)} maxWidth="lg" fullWidth>
+			<Dialog open={!!articleModal} onClose={() => setArticleModal(null)} maxWidth="lg" fullWidth>
 				<DialogTitle>Ajouter un article</DialogTitle>
 				<DialogContent>
-					{articleModalOpen && (
+					{articleModal && (
 						<ArticleFormContent
 							logisticsOrderId={id}
 							token={token}
 							company_id={company_id}
-							onCancel={() => setArticleModalOpen(false)}
+							onCancel={() => setArticleModal(null)}
 							onCreated={(article) => {
 								setCreatedArticles((previous) => [...previous, article]);
-								const line = purchaseLineFromArticle(article, formik.values.devise_proforma_fournisseur);
-								void formik.setValues((previous) => {
-									const empty = previous.lignes.findIndex((entry) => !entry.article);
-									const lines =
-										empty < 0
-											? [...previous.lignes, line]
-											: previous.lignes.map((entry, index) => (index === empty ? line : entry));
-									return withPurchaseLines(previous, lines, articles);
-								});
-								setArticleModalOpen(false);
+								articleModal.selectArticle(article);
+								setArticleModal(null);
 							}}
 						/>
 					)}

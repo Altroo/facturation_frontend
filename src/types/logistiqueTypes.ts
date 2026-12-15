@@ -64,6 +64,9 @@ export type LogistiqueDocumentField =
 	| 'bon_reception_file';
 
 export type LogistiqueLine = {
+	photo?: string | null;
+	categorie_name?: string | null;
+	unite_name?: string | null;
 	type_article?: string;
 	id: number;
 	proforma: number | null;

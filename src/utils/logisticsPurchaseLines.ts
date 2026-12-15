@@ -7,6 +7,9 @@ export const purchaseLineFromArticle = (
 	quantity = '1',
 ): PurchaseLineValues => ({
 	article: article?.id ?? null,
+	photo: typeof article?.photo === 'string' ? article.photo : null,
+	categorie_name: article?.categorie_name,
+	unite_name: article?.unite_name,
 	article_reference: article?.reference ?? '',
 	designation: article?.designation ?? '',
 	quantity,

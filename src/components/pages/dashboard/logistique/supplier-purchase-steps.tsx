@@ -5,7 +5,7 @@ import { Alert, Box, Card, CardContent, Stack, Step, StepButton, Stepper, Typogr
 import { CheckCircle, Close, Description, Edit } from '@mui/icons-material';
 import type { LogistiqueOrder } from '@/types/logistiqueTypes';
 import { formatLogistiqueMoney } from '@/utils/helpers';
-import { HistoryValue } from './supplier-purchase-sections';
+import { ProposalComparison } from './supplier-purchase-sections';
 import PrimaryLoadingButton from '@/components/htmlElements/buttons/primaryLoadingButton/primaryLoadingButton';
 import PrimaryAnchorButton from '@/components/htmlElements/buttons/primaryAnchorButton/primaryAnchorButton';
 
@@ -67,7 +67,17 @@ export default function SupplierPurchaseSteps({
 							activeStep={steps.findIndex((step) => step.key === selected)}
 							alternativeLabel
 							sx={{
-								minWidth: steps.length * 115,
+								minWidth: steps.length * 100,
+								'& .MuiStep-root': { px: 0.5, minWidth: 0 },
+								'& .MuiStepButton-root[aria-current="step"]': {
+									bgcolor: 'action.selected',
+									borderRadius: 1,
+									boxShadow: (theme) => '0 0 0 4px ' + theme.palette.action.selected,
+								},
+								'& .MuiStepButton-root[aria-current="step"] .MuiStepLabel-label': {
+									fontWeight: 700,
+									color: 'text.primary',
+								},
 								'& .MuiStepLabel-label': { mt: 1, fontSize: '0.8rem', lineHeight: 1.4 },
 								'& .MuiStepButton-root': { m: 0, p: 0, width: '100%' },
 							}}
@@ -116,7 +126,11 @@ export default function SupplierPurchaseSteps({
 						/>
 					)}
 					{pending.map((request) => (
-						<Alert severity="info" key={request.id}>
+						<Alert
+							severity="info"
+							key={request.id}
+							sx={{ '& .MuiAlert-message': { width: '100%', minWidth: 0, overflowWrap: 'anywhere' } }}
+						>
 							<Stack spacing={2}>
 								<Typography variant="subtitle2">Proposition de {request.demandeur_name}</Typography>
 								<Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
@@ -178,10 +192,7 @@ export default function SupplierPurchaseSteps({
 								{(request.changes ?? []).map((change) => (
 									<Stack key={change.field} spacing={1}>
 										<Typography variant="subtitle2">{change.label}</Typography>
-										<Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1 }}>
-											<HistoryValue label="Valeur actuelle" value={change.before || 'Non renseigné'} />
-											<HistoryValue label="Valeur proposée" value={change.after || 'Non renseigné'} />
-										</Box>
+										<ProposalComparison field={change.field} before={change.before} after={change.after} />
 										{change.file_url && (
 											<PrimaryAnchorButton
 												buttonText="Consulter le document proposé"

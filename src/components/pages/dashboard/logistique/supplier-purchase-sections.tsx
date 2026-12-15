@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Box, Chip, Divider, Stack, Typography } from '@mui/material';
+import { Box, Button, Chip, Divider, Pagination, Stack, Typography } from '@mui/material';
 import {
 	AddCircleOutlined,
 	Edit,
@@ -194,6 +194,85 @@ export function PurchaseHistory({ events = [] }: { events?: LogistiqueEvent[] })
 	);
 }
 
+function LinePages({ page, count, onChange }: { page: number; count: number; onChange: (page: number) => void }) {
+	if (count < 2) return null;
+	return (
+		<Pagination
+			aria-label="Pages des articles"
+			size="small"
+			siblingCount={0}
+			page={page}
+			count={count}
+			getItemAriaLabel={(type, number) =>
+				type === 'page' ? 'Page ' + number : type === 'previous' ? 'Page précédente' : 'Page suivante'
+			}
+			onChange={(_, next) => onChange(next)}
+			sx={{ alignSelf: 'center' }}
+		/>
+	);
+}
+
+export function ProposalComparison({ field, before, after }: { field: string; before: string; after: string }) {
+	const [showAll, setShowAll] = useState(false);
+	const [page, setPage] = useState(1);
+	const original = field === 'lignes' && before ? before.split('\n') : [before];
+	const proposed = field === 'lignes' && after ? after.split('\n') : [after];
+	const count = Math.max(original.length, proposed.length);
+	const positions = Array.from({ length: count }, (_, index) => index);
+	const changes = positions.filter((index) => original[index] !== proposed[index]);
+	const canFilter = original.length === proposed.length && changes.length > 0 && changes.length < count;
+	const visible = canFilter && !showAll ? changes : positions;
+	const pages = Math.ceil(visible.length / 5);
+	const current = Math.min(page, pages);
+	return (
+		<Stack spacing={1}>
+			{canFilter && (
+				<Stack
+					direction="row"
+					spacing={1}
+					useFlexGap
+					sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}
+				>
+					<Typography variant="body2" sx={{ fontWeight: 600 }}>
+						{changes.length === 1 ? '1 ligne différente' : changes.length + ' lignes différentes'} sur {count}
+					</Typography>
+					<Button
+						size="small"
+						color="inherit"
+						variant="outlined"
+						onClick={() => {
+							setShowAll(!showAll);
+							setPage(1);
+						}}
+					>
+						{showAll ? 'Différences uniquement' : 'Toutes les lignes'}
+					</Button>
+				</Stack>
+			)}
+			{visible.slice((current - 1) * 5, current * 5).map((index) => (
+				<Stack spacing={0.5} key={index}>
+					{count > 1 && (
+						<Typography variant="caption" sx={{ fontWeight: 600 }}>
+							Ligne {index + 1}
+						</Typography>
+					)}
+					<Box
+						sx={{
+							display: 'grid',
+							gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' },
+							gap: 1,
+						}}
+					>
+						<HistoryValue label="Valeur actuelle" value={original[index] || 'Non renseigné'} />
+						<HistoryValue label="Valeur proposée" value={proposed[index] || 'Non renseigné'} />
+					</Box>
+				</Stack>
+			))}
+			<LinePages page={current} count={pages} onChange={setPage} />
+		</Stack>
+	);
+}
+
 export function HistoryValue({
 	label,
 	value,
@@ -212,7 +291,10 @@ export function HistoryValue({
 			<Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 0.5 }}>
 				{label}
 			</Typography>
-			<Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+			<Typography
+				variant="body2"
+				sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: 240, overflowY: 'auto' }}
+			>
 				{value}
 			</Typography>
 			{showDate && (
@@ -233,6 +315,9 @@ export function HistoryValue({
 }
 
 export function PurchaseReceipts({ order, stockEnabled }: { order: LogistiqueOrder; stockEnabled: boolean }) {
+	const [page, setPage] = useState(1);
+	const pages = Math.max(1, Math.ceil((order.lignes?.length ?? 0) / 10));
+	const current = Math.min(pages, page);
 	const delivered = order.statut === 'Livraison client';
 	const closed = order.statut === 'Clôture';
 	const managedLines =
@@ -263,7 +348,7 @@ export function PurchaseReceipts({ order, stockEnabled }: { order: LogistiqueOrd
 				/>
 			</Stack>
 			<Stack divider={<Divider />} spacing={2}>
-				{order.lignes?.map((line) => {
+				{order.lignes?.slice((current - 1) * 10, current * 10).map((line) => {
 					const managed = stockEnabled && (line.type_article ?? 'Produit').toLowerCase() === 'produit';
 					return (
 						<Box
@@ -331,6 +416,7 @@ export function PurchaseReceipts({ order, stockEnabled }: { order: LogistiqueOrd
 					);
 				})}
 			</Stack>
+			<LinePages page={current} count={pages} onChange={setPage} />
 			{!!order.receptions?.length && (
 				<Stack spacing={2} sx={{ pt: 1 }}>
 					<Divider />

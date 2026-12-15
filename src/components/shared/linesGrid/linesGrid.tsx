@@ -1,13 +1,22 @@
 'use client';
 
 import { ExportableDataGrid } from '@/components/shared/gridExport/exportableDataGrid';
+import type { GridValidRowModel } from '@mui/x-data-grid';
 import { frFR } from '@mui/x-data-grid/locales';
 import { Box, Button, Card, CardContent, Divider, Stack, Typography } from '@mui/material';
 import { Add as AddIcon, ShoppingCart as ShoppingCartIcon } from '@mui/icons-material';
 import { useLanguage } from '@/utils/hooks';
 import type { LinesGridProps } from '@/types/companyDocumentsTypes';
 
-const LinesGrid = ({ rows, columns, onAddClick, isLoading, title }: LinesGridProps) => {
+const LinesGrid = <Row extends GridValidRowModel>({
+	rows,
+	columns,
+	onAddClick,
+	isLoading,
+	title,
+	gridProps,
+	children,
+}: LinesGridProps<Row>) => {
 	const { t } = useLanguage();
 	return (
 		<Card elevation={2} sx={{ borderRadius: 2 }}>
@@ -38,13 +47,15 @@ const LinesGrid = ({ rows, columns, onAddClick, isLoading, title }: LinesGridPro
 							{title}
 						</Typography>
 					</Stack>
-					<Button variant="contained" startIcon={<AddIcon />} onClick={onAddClick} size="small" disabled={isLoading}>
-						{t.documentForm.addArticleBtn}
-					</Button>
+					{onAddClick && (
+						<Button variant="contained" startIcon={<AddIcon />} onClick={onAddClick} size="small" disabled={isLoading}>
+							{t.documentForm.addArticleBtn}
+						</Button>
+					)}
 				</Stack>
 				<Divider sx={{ mb: 3 }} />
 				<Box sx={{ height: '100%' }}>
-					<ExportableDataGrid
+					<ExportableDataGrid<Row>
 						rows={rows}
 						showToolbar={true}
 						slotProps={{
@@ -62,8 +73,10 @@ const LinesGrid = ({ rows, columns, onAddClick, isLoading, title }: LinesGridPro
 								paginationModel: { pageSize: 10 },
 							},
 						}}
+						{...gridProps}
 					/>
 				</Box>
+				{children}
 			</CardContent>
 		</Card>
 	);

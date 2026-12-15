@@ -27,6 +27,9 @@ export type PurchaseFormMode =
 export type PurchaseDecision = 'control' | 'request_correction' | 'validate' | 'reject';
 
 export type PurchaseLineValues = {
+	photo?: string | null;
+	categorie_name?: string | null;
+	unite_name?: string | null;
 	id?: number;
 	origin_name?: string;
 	brand_name?: string;
@@ -161,7 +164,7 @@ export type SupplierPurchaseFormFieldsProps = {
 	brands: MarqueClass[];
 	articles: Partial<ArticleClass>[];
 	setSearch: Dispatch<SetStateAction<string>>;
-	addNewArticle: () => Promise<void>;
+	addNewArticle: (selectArticle: (article: ArticleClass) => void) => void;
 	loadingArticles: boolean;
 	hasAnomaly: boolean;
 	transitAfterReceipt: boolean;

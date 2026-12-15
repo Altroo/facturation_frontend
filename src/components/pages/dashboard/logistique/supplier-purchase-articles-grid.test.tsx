@@ -1,0 +1,100 @@
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { useFormik } from 'formik';
+import { useLanguage } from '@/utils/hooks';
+import type { PurchaseFormValues, PurchaseLineValues } from '@/types/supplierPurchaseTypes';
+import { purchaseLineFromArticle } from '@/utils/logisticsPurchaseLines';
+import SupplierPurchaseArticlesGrid from './supplier-purchase-articles-grid';
+
+const article = {
+	id: 6,
+	reference: '15212 2000',
+	designation: 'Kit de montage',
+	marque_name: 'Delta Light',
+	categorie_name: 'Éclairage',
+	unite_name: 'Pièce',
+	prix_achat: 14.28,
+	devise_prix_achat: 'EUR' as const,
+};
+const product = purchaseLineFromArticle(article, 'EUR');
+const lines = Array.from({ length: 857 }, (_, i) => ({ ...product, id: i + 100, quantity: String(i + 1) }));
+
+function Form({ initial = [] }: { initial?: PurchaseLineValues[] }) {
+	const { t } = useLanguage();
+	const formik = useFormik<PurchaseFormValues>({
+		initialValues: {
+			lignes: initial,
+			devise_proforma_fournisseur: 'EUR',
+			origine_marchandise: '',
+			nature_marchandise: '',
+		} as PurchaseFormValues,
+		onSubmit: jest.fn(),
+	});
+	return (
+		<>
+			<SupplierPurchaseArticlesGrid
+				lines={formik.values.lignes}
+				currency="EUR"
+				editor={{
+					formik,
+					articles: [article],
+					t,
+					disabled: false,
+					loadingArticles: false,
+					setSearch: jest.fn(),
+					addNewArticle: jest.fn(),
+					errorFor: () => undefined,
+				}}
+			/>
+			<output data-testid="saved">{JSON.stringify(formik.values)}</output>
+		</>
+	);
+}
+const values = (): PurchaseFormValues => JSON.parse(screen.getByTestId('saved').textContent!);
+const add = () => fireEvent.click(screen.getByRole('button', { name: /Ajouter article/i }));
+
+it('paginates the read-only dossier without creating any form controls per line', async () => {
+	render(<SupplierPurchaseArticlesGrid lines={lines} currency="EUR" />);
+	expect(await screen.findByText(/sur 857/)).toBeInTheDocument();
+	expect(screen.getAllByText('15212 2000').length).toBeLessThanOrEqual(10);
+	expect(screen.queryByRole('button', { name: /Ajouter article|Retirer l’article/i })).not.toBeInTheDocument();
+	expect(screen.queryByRole('textbox', { name: /Quantité achetée/ })).not.toBeInTheDocument();
+	expect(screen.getByText(/1 Pièce/)).toBeVisible();
+	expect(screen.getByText(/142,80 EUR/)).toBeVisible();
+});
+
+it('adds an inline selector, auto-fills the catalog price and supports editable numeric cells and delete', async () => {
+	render(<Form />);
+	add();
+	expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+	const selector = screen.getByRole('combobox', { name: /Article : référence/ });
+	fireEvent.mouseDown(selector);
+	fireEvent.click(await screen.findByRole('option', { name: /Kit de montage/ }));
+	const price = screen.getByRole('textbox', { name: /Prix unitaire d’achat/ });
+	expect(price).toHaveValue('14,28');
+	expect(screen.getByText('Éclairage')).toBeInTheDocument();
+	expect(screen.getByText('Pièce')).toBeInTheDocument();
+	expect(screen.getByText('EUR')).toBeInTheDocument();
+	fireEvent.change(price, { target: { value: '19,95' } });
+	fireEvent.click(screen.getByRole('button', { name: 'Augmenter' }));
+	expect(values().lignes[0]).toMatchObject({ article: 6, quantity: '2', prix_achat: '19.95' });
+	expect(await screen.findByText('39,90 EUR')).toBeInTheDocument();
+	fireEvent.click(screen.getByRole('button', { name: 'Diminuer' }));
+	expect(values().lignes[0].quantity).toBe('1');
+	expect(screen.getAllByRole('columnheader').at(-1)).toHaveTextContent('Actions');
+	fireEvent.click(screen.getByRole('button', { name: 'Retirer l’article 1' }));
+	await waitFor(() => expect(values().lignes).toHaveLength(0));
+});
+
+it('keeps repeated references distinct on later pages and only removes the selected saved ID', async () => {
+	render(<Form initial={lines.slice(0, 11)} />);
+	add();
+	const button = await screen.findByRole('button', { name: 'Retirer l’article 11' });
+	const row = within(button.closest('[role="row"]')! as HTMLElement);
+	fireEvent.click(row.getByRole('button', { name: 'Augmenter' }));
+	expect(values().lignes[10]).toMatchObject({ id: 110, quantity: '12' });
+	expect(values().lignes[0].quantity).toBe('1');
+	fireEvent.click(button);
+	await waitFor(() => expect(values().lignes_retirees).toEqual([110]));
+	expect(values().lignes).toHaveLength(11);
+	expect(values().lignes.at(-1)?.article).toBeNull();
+});

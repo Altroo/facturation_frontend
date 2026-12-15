@@ -3,7 +3,7 @@
 import { extractApiErrorMessage, formatDate, formatNumberWithSpaces, runWithCleanup } from '@/utils/helpers';
 import { type FC, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, Box, Chip, Typography } from '@mui/material';
+import { Button, Box, Chip, Typography, useMediaQuery } from '@mui/material';
 import {
 	Add as AddIcon,
 	Close as CloseIcon,
@@ -46,6 +46,13 @@ import type {
 	LogistiquePaymentStatus,
 } from '@/types/logistiqueTypes';
 
+const compactChip = {
+	mx: '-4px',
+	maxWidth: 'calc(100% + 8px)',
+	fontSize: '0.75rem',
+	'& .MuiChip-label': { px: 0.625 },
+};
+
 const statusColor = (status: string) => {
 	if (status === 'Clôturé') return 'success' as const;
 	if (status === 'Annulé' || status === 'Bloqué' || status === 'En retard') return 'error' as const;
@@ -69,6 +76,7 @@ const FormikContent: FC<FormikContentProps> = ({ session, company_id, role }) =>
 	const token = useInitAccessToken(session);
 	const currentUserId = useAppSelector(getInitStateToken).user.pk;
 	const canManage = logistiqueManagerRoles.has(role);
+	const wideFilters = useMediaQuery('(min-width: 1180px)');
 	const canDelete = role === 'Caissier';
 
 	const [paginationModel, setPaginationModel, sorting] = useDataGridPagination(10, { company_id });
@@ -177,8 +185,13 @@ const FormikContent: FC<FormikContentProps> = ({ session, company_id, role }) =>
 		{
 			field: 'numero_commande',
 			headerName: t.logistique.colNumero,
+			renderHeader: () => (
+				<DarkTooltip title={t.logistique.colNumero}>
+					<span>{t.common.reference}</span>
+				</DarkTooltip>
+			),
 			flex: 1,
-			minWidth: 125,
+			minWidth: 108,
 			renderCell: (params: GridRenderCellParams<LogistiqueOrder>) => (
 				<DarkTooltip title={params.value}>
 					<Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
@@ -212,7 +225,7 @@ const FormikContent: FC<FormikContentProps> = ({ session, company_id, role }) =>
 			valueFormatter: (value: string | null) => formatDate(value),
 			headerName: t.logistique.colDatePrevue,
 			flex: 1,
-			minWidth: 125,
+			minWidth: 108,
 			filterOperators: createDateRangeFilterOperator(t.filterPanel.between),
 			renderCell: (params: GridRenderCellParams<LogistiqueOrder>) => {
 				const formatted = formatDate(params.value as string | null);
@@ -230,11 +243,17 @@ const FormikContent: FC<FormikContentProps> = ({ session, company_id, role }) =>
 			valueFormatter: (value: string) => value || '-',
 			headerName: t.logistique.colStatut,
 			flex: 1.2,
-			minWidth: 155,
+			minWidth: 143,
 			filterOperators: createDropdownFilterOperators(statusFilterOptions, t.common.allStatuses, true, t.filterPanel.is),
 			renderCell: (params: GridRenderCellParams<LogistiqueOrder>) => (
 				<DarkTooltip title={params.value || '-'}>
-					<Chip label={params.value} size="small" color={statusColor(params.value as string)} variant="outlined" />
+					<Chip
+						sx={compactChip}
+						label={params.value}
+						size="small"
+						color={statusColor(params.value as string)}
+						variant="outlined"
+					/>
 				</DarkTooltip>
 			),
 		},
@@ -243,7 +262,7 @@ const FormikContent: FC<FormikContentProps> = ({ session, company_id, role }) =>
 			valueFormatter: (value: string) => value || '-',
 			headerName: t.logistique.colPaiement,
 			flex: 1,
-			minWidth: 125,
+			minWidth: 120,
 			filterOperators: createDropdownFilterOperators(
 				paymentFilterOptions,
 				t.common.allStatuses,
@@ -253,6 +272,7 @@ const FormikContent: FC<FormikContentProps> = ({ session, company_id, role }) =>
 			renderCell: (params: GridRenderCellParams<LogistiqueOrder>) => (
 				<DarkTooltip title={params.value || '-'}>
 					<Chip
+						sx={compactChip}
 						label={params.value}
 						size="small"
 						color={paymentColor(params.value as LogistiquePaymentStatus)}
@@ -266,7 +286,7 @@ const FormikContent: FC<FormikContentProps> = ({ session, company_id, role }) =>
 			valueFormatter: (value: string) => value || '-',
 			headerName: t.logistique.fieldStatutTI,
 			flex: 1,
-			minWidth: 130,
+			minWidth: 104,
 			filterOperators: createDropdownFilterOperators(
 				importTitleFilterOptions,
 				t.common.allStatuses,
@@ -275,19 +295,19 @@ const FormikContent: FC<FormikContentProps> = ({ session, company_id, role }) =>
 			),
 			renderCell: (params: GridRenderCellParams<LogistiqueOrder>) => (
 				<DarkTooltip title={params.value || '-'}>
-					<Chip label={params.value || '-'} size="small" variant="outlined" />
+					<Chip sx={compactChip} label={params.value || '-'} size="small" variant="outlined" />
 				</DarkTooltip>
 			),
 		},
 		{
 			field: 'alerts',
 			valueFormatter: (_value, row) => {
-		const alerts = row.alerts ?? [];
-		return alerts.length > 1 ? alerts.length + ' ' + t.logistique.colAlerts : (alerts[0] ?? t.logistique.noAlerts);
-	},
+				const alerts = row.alerts ?? [];
+				return alerts.length > 1 ? alerts.length + ' ' + t.logistique.colAlerts : (alerts[0] ?? t.logistique.noAlerts);
+			},
 			headerName: t.logistique.colAlerts,
 			flex: 1.2,
-			minWidth: 150,
+			minWidth: 112,
 			sortable: false,
 			filterable: false,
 			renderCell: (params: GridRenderCellParams<LogistiqueOrder>) => {
@@ -295,13 +315,14 @@ const FormikContent: FC<FormikContentProps> = ({ session, company_id, role }) =>
 				if (!alerts.length) {
 					return (
 						<DarkTooltip title={t.logistique.noAlerts}>
-							<Chip label={t.logistique.noAlerts} size="small" variant="outlined" />
+							<Chip sx={compactChip} label={t.logistique.noAlerts} size="small" variant="outlined" />
 						</DarkTooltip>
 					);
 				}
 				return (
 					<DarkTooltip title={alerts.join(', ')}>
 						<Chip
+							sx={compactChip}
 							label={alerts.length === 1 ? alerts[0] : `${alerts.length} ${t.logistique.colAlerts}`}
 							size="small"
 							color="warning"
@@ -313,10 +334,13 @@ const FormikContent: FC<FormikContentProps> = ({ session, company_id, role }) =>
 		},
 		{
 			field: 'cout_total',
-			valueFormatter: (value: number, row) => row.workflow_version === 2 && row.devise !== 'MAD' && row.cout_achat_mad == null ? 'À renseigner' : formatMoney(value, row.workflow_version === 2 ? 'MAD' : row.devise),
+			valueFormatter: (value: number, row) =>
+				row.workflow_version === 2 && row.devise !== 'MAD' && row.cout_achat_mad == null
+					? 'À renseigner'
+					: formatMoney(value, row.workflow_version === 2 ? 'MAD' : row.devise),
 			headerName: t.logistique.colCoutTotal,
 			flex: 1,
-			minWidth: 120,
+			minWidth: 111,
 			filterOperators: createNumericFilterOperators(),
 			renderCell: (params: GridRenderCellParams<LogistiqueOrder>) => {
 				const conversionPending =
@@ -337,7 +361,7 @@ const FormikContent: FC<FormikContentProps> = ({ session, company_id, role }) =>
 			field: 'actions',
 			headerName: t.common.actions,
 			flex: 0.8,
-			minWidth: 160,
+			minWidth: 132,
 			sortable: false,
 			filterable: false,
 			disableColumnMenu: true,
@@ -423,7 +447,7 @@ const FormikContent: FC<FormikContentProps> = ({ session, company_id, role }) =>
 					)}
 				</Box>
 			)}
-			<ChipSelectFilterBar filters={chipFilters} onFilterChange={setChipFilterParams} />
+			<ChipSelectFilterBar columns={wideFilters ? 4 : 2} filters={chipFilters} onFilterChange={setChipFilterParams} />
 			<PaginatedDataGrid
 				data={listData}
 				isLoading={isLoading}

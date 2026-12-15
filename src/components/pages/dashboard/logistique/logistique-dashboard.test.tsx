@@ -109,6 +109,7 @@ describe('LogistiqueDashboard', () => {
 				kpi_fournisseurs: [
 					{ fournisseur: 'Fournisseur A', total_commandes: 4, cout_total: '1 000,00' },
 					{ fournisseur: 'Fournisseur B', total_commandes: 2, cout_total: '500,00' },
+					{ fournisseur: 'Fournisseur C', total_commandes: 0, cout_total: '0,00' },
 				],
 			},
 		});
@@ -118,7 +119,10 @@ describe('LogistiqueDashboard', () => {
 		expect(section.getByText('Fournisseur A')).toBeVisible();
 		expect(section.getByText('Fournisseur B')).toBeVisible();
 		expect(section.getByText(t.logistique.supplierKpiComparisonHint)).toBeVisible();
-		expect(section.getAllByRole('meter')).toHaveLength(4);
+		expect(section.getAllByRole('meter')).toHaveLength(6);
+		for (const bar of section.getAllByRole('meter', { name: /Fournisseur C/ })) {
+			expect(bar.firstElementChild).toHaveStyle({ width: '0%' });
+		}
 		const cost = section.getByRole('meter', { name: `Fournisseur B · ${t.logistique.colCoutTotal}` });
 		expect(cost).toHaveAttribute('aria-valuenow', '500');
 		expect(cost).toHaveAttribute('aria-valuemax', '1000');
