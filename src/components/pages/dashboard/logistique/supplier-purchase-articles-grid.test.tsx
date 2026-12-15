@@ -85,6 +85,22 @@ it('adds an inline selector, auto-fills the catalog price and supports editable 
 	await waitFor(() => expect(values().lignes).toHaveLength(0));
 });
 
+it('keeps four decimal supplier prices visible in the editor and in read-only mode', async () => {
+	const corrected = { ...product, quantity: '49', prix_achat: '9.2039' };
+	const { unmount } = render(<Form initial={[corrected]} />);
+	const price = await screen.findByRole('textbox', { name: /Prix unitaire/ });
+	expect(price).toHaveValue('9,2039');
+	fireEvent.focus(price);
+	fireEvent.change(price, { target: { value: '9,2037' } });
+	fireEvent.blur(price);
+	expect(price).toHaveValue('9,2037');
+	expect(await screen.findByText('450,98 EUR')).toBeVisible();
+	unmount();
+	render(<SupplierPurchaseArticlesGrid lines={[corrected]} currency="EUR" />);
+	expect(await screen.findByText('9,2039 EUR')).toBeVisible();
+	expect(screen.getByText('450,99 EUR')).toBeVisible();
+});
+
 it('keeps repeated references distinct on later pages and only removes the selected saved ID', async () => {
 	render(<Form initial={lines.slice(0, 11)} />);
 	add();

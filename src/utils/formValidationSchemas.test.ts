@@ -2932,6 +2932,16 @@ describe('supplierPurchaseSchemas', () => {
 		});
 	});
 
+	it('allows at most four decimals on supplier unit prices', async () => {
+		const [, changes, context] = validCases[1];
+		const check = (prix_achat: string) =>
+			validate('proforma', { ...emptyValues(), ...changes, lignes: [{ ...changes.lignes![0], prix_achat }] }, context);
+		await check('14.2760');
+		await expect(check('14.27601')).rejects.toMatchObject({
+			inner: [expect.objectContaining({ path: 'lignes.0.prix_achat' })],
+		});
+	});
+
 	it('still requires a selected article quantity when its empty value becomes undefined', async () => {
 		const [, changes, context] = validCases[1];
 		await expect(

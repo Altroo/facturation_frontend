@@ -1,6 +1,23 @@
 import type { ArticleClass } from '@/models/classes';
 import type { PurchaseFormValues, PurchaseLineValues } from '@/types/supplierPurchaseTypes';
 
+// Quantity has three decimals and the supplier unit price has four. Round each
+// line to cents before summing, matching the server's decimal ROUND_HALF_UP.
+export function purchaseLineCents(quantity: string | number, price: string | number): number {
+	const q = Number(quantity);
+	const p = Number(price);
+	if (!(q > 0 && q <= 9999999.999 && p >= 0 && p <= 99999999.9999)) return 0;
+	const units = BigInt(Math.round(q * 1000));
+	const rate = BigInt(Math.round(p * 10000));
+	return Number((units * rate + 50000n) / 100000n);
+}
+
+export const purchaseLinesTotal = (lines: Pick<PurchaseLineValues, 'quantity' | 'prix_achat'>[]) =>
+	lines.reduce((sum, line) => sum + purchaseLineCents(line.quantity, line.prix_achat), 0) / 100;
+
+export const purchasePriceDecimals = (price: number | null) =>
+	price != null && Math.round(price * 10000) % 100 !== 0 ? 4 : 2;
+
 export const purchaseLineFromArticle = (
 	article: Partial<ArticleClass> | undefined,
 	currency: string,

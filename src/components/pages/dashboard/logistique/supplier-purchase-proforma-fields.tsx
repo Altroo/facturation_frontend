@@ -84,7 +84,7 @@ export default function SupplierPurchaseProformaFields({
 					{formik.values.lignes.length > 0 &&
 						formik.values.lignes.every((line) => line.quantity && line.prix_achat) &&
 						Number(formik.values.montant_proforma_fournisseur) > 0 &&
-						Math.abs(articlesTotal - Number(formik.values.montant_proforma_fournisseur)) >= 0.01 &&
+						Math.round(articlesTotal * 100) !== Math.round(Number(formik.values.montant_proforma_fournisseur) * 100) &&
 						full(
 							<Alert severity="warning">
 								Le total des articles diffère du montant de la proforma fournisseur. Vérifiez les quantités, les prix,

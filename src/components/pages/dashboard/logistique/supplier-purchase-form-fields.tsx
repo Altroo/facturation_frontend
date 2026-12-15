@@ -1,6 +1,6 @@
 'use client';
 
-import { purchaseLinesInCurrency } from '@/utils/logisticsPurchaseLines';
+import { purchaseLinesInCurrency, purchaseLinesTotal } from '@/utils/logisticsPurchaseLines';
 import SupplierPurchaseProformaFields from './supplier-purchase-proforma-fields';
 
 import CustomAutoCompleteSelect from '@/components/formikElements/customAutoCompleteSelect/customAutoCompleteSelect';
@@ -227,10 +227,7 @@ export default function SupplierPurchaseFormFields({
 			}
 		/>
 	);
-	const articlesTotal = formik.values.lignes.reduce(
-		(sum, line) => sum + (Number(line.quantity) || 0) * (Number(line.prix_achat) || 0),
-		0,
-	);
+	const articlesTotal = purchaseLinesTotal(formik.values.lignes);
 	const responsibleItems: DropDownType[] = responsibles
 		.filter((entry) => logistiqueManagerRoles.has(entry.role))
 		.map((entry) => ({

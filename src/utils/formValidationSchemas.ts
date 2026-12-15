@@ -1108,7 +1108,7 @@ export const getSupplierPurchaseSchema = (mode: PurchaseFormMode, context: Suppl
 				if (!line.article || !Number.isInteger(line.article) || line.article < 1)
 					issue(['lignes', index, 'article'], 'Choisissez un article.');
 				numeric(line.quantity, ['lignes', index, 'quantity'], true, true, 3, 9999999.999);
-				numeric(line.prix_achat, ['lignes', index, 'prix_achat'], true, false, 2, 99999999.99);
+				numeric(line.prix_achat, ['lignes', index, 'prix_achat'], true, false, 4, 99999999.9999);
 			});
 			const anomaly = values.ecart_prix_proforma || values.ecart_quantite_proforma || values.ecart_autre_proforma;
 			if (values.decision === 'request_correction' && !anomaly)

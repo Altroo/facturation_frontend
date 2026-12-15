@@ -20,8 +20,13 @@ import DarkTooltip from '@/components/htmlElements/tooltip/darkTooltip/darkToolt
 import FormattedNumberInput from '@/components/formikElements/formattedNumberInput/formattedNumberInput';
 import type { LogistiqueLine } from '@/types/logistiqueTypes';
 import type { PurchaseLineValues, SupplierPurchaseProformaFieldsProps } from '@/types/supplierPurchaseTypes';
-import { formatLogistiqueMoney } from '@/utils/helpers';
-import { purchaseLineFromArticle, withPurchaseLines } from '@/utils/logisticsPurchaseLines';
+import { formatLogistiqueMoney, formatNumberWithSpaces } from '@/utils/helpers';
+import {
+	purchaseLineCents,
+	purchaseLineFromArticle,
+	purchasePriceDecimals,
+	withPurchaseLines,
+} from '@/utils/logisticsPurchaseLines';
 import { gridInputTheme } from '@/utils/themes';
 
 type Editor = Pick<
@@ -59,7 +64,7 @@ function rowFor(line: LogistiqueLine | PurchaseLineValues, index: number, curren
 			'total_achat' in line && line.total_achat != null
 				? Number(line.total_achat)
 				: quantity != null && price != null
-					? quantity * price
+					? purchaseLineCents(quantity, price) / 100
 					: null,
 	};
 }
@@ -249,7 +254,7 @@ function NumberCell({ row, editor, field }: { row: Row; editor: Editor; field: '
 							</Typography>
 						) : undefined
 					}
-					decimals={isQty ? 3 : 2}
+					decimals={isQty ? 3 : purchasePriceDecimals(row.price)}
 					trimTrailingZeros={isQty}
 					slotProps={{
 						htmlInput: {
@@ -341,7 +346,8 @@ function columnsFor(editor?: Editor): GridColDef<Row>[] {
 			width: editor ? 156 : 143,
 			headerAlign: 'left',
 			align: 'left',
-			valueFormatter: money,
+			valueFormatter: (value: number | null, row: Row) =>
+				value == null ? '-' : [formatNumberWithSpaces(value, purchasePriceDecimals(value)), row.currency].join(' '),
 			renderCell: editor ? ({ row }) => <NumberCell row={row} editor={editor} field="prix_achat" /> : undefined,
 		},
 		{

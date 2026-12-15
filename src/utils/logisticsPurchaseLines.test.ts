@@ -1,4 +1,10 @@
-import { purchaseLineFromArticle, withPurchaseLines, purchaseLinesInCurrency } from './logisticsPurchaseLines';
+import {
+	purchaseLineFromArticle,
+	withPurchaseLines,
+	purchaseLinesInCurrency,
+	purchaseLineCents,
+	purchaseLinesTotal,
+} from './logisticsPurchaseLines';
 import type { PurchaseFormValues } from '@/types/supplierPurchaseTypes';
 const article = {
 	id: 1,
@@ -11,6 +17,19 @@ const article = {
 	marque_name: 'Marque A',
 };
 const line = purchaseLineFromArticle(article, 'EUR');
+it('matches supplier amounts and rounds each line once in cents', () => {
+	expect(purchaseLineCents(284, '14.2760')).toBe(405438);
+	expect(purchaseLineCents(264, '51.5880')).toBe(1361923);
+	expect(purchaseLineCents('0.125', '10.20')).toBe(128);
+	expect(purchaseLineCents(49, '9.2039')).toBe(45099);
+	expect(purchaseLineCents(49, '')).toBe(0);
+	expect(
+		purchaseLinesTotal([
+			{ quantity: '1', prix_achat: '1.0050' },
+			{ quantity: '1', prix_achat: '1.0050' },
+		]),
+	).toBe(2.02);
+});
 const values = { lignes: [], origine_marchandise: '', nature_marchandise: '' } as unknown as PurchaseFormValues;
 it('prefills the unit price only in the matching currency', () => {
 	expect(line.prix_achat).toBe('20');
@@ -51,7 +70,13 @@ it('does not carry a price into a different currency and restores the matching c
 });
 
 it('records only removed saved line IDs when replacing and removing articles', () => {
-	const original = { ...values, lignes: [{ ...line, id: 41 }, { ...line, id: 42 }] };
+	const original = {
+		...values,
+		lignes: [
+			{ ...line, id: 41 },
+			{ ...line, id: 42 },
+		],
+	};
 	const replaced = withPurchaseLines(original, [line, original.lignes[1]]);
 	expect(replaced.lignes_retirees).toEqual([41]);
 	const removed = withPurchaseLines(replaced, [line]);
