@@ -645,21 +645,21 @@ describe('Chart Components Empty Data Edge Cases', () => {
 		expect(screen.getByText('Aperçu Financier')).toBeInTheDocument();
 	});
 
-	it('handles objectives with targets set to false', () => {
-		const objectivesNotSet: MonthlyObjectivesData = {
-			...mockObjectivesData,
-			objectives_set: false,
-		};
-		mockQueryStates = {
-			objectives: 'success',
-		};
-		// Override the objectives mock for this test
-		jest.doMock('@/store/services/dashboard', () => ({
-			...jest.requireActual('@/store/services/dashboard'),
-			useGetMonthlyObjectivesQuery: () => createMockQueryResult('success', objectivesNotSet),
-		}));
-		render(<DashboardClient session={mockSession} />);
-		expect(screen.getByTestId('company-documents-wrapper')).toBeInTheDocument();
+	it.each([true, false])('shows the monthly setup link only for staff (staff = %s)', (is_staff) => {
+		const previous = mockObjectivesData.objectives_set;
+		mockObjectivesData.objectives_set = false;
+		mockUseAppSelector.mockReturnValue({ is_staff });
+		try {
+			render(<DashboardClient session={mockSession} />);
+			expect(screen.getByText(translations.fr.dashboard.noObjectifs)).toBeInTheDocument();
+			expect(screen.getByText(translations.fr.dashboard.objectifsNotSet)).toBeInTheDocument();
+			const setup = screen.queryByRole('link', { name: translations.fr.dashboard.configureObjectifs });
+			if (is_staff)
+				expect(setup).toHaveAttribute('href', expect.stringContaining('dashboard/settings/objectifs-mensuels'));
+			else expect(setup).toBeNull();
+		} finally {
+			mockObjectivesData.objectives_set = previous;
+		}
 	});
 
 	it('handles KPI cards with zero values', () => {

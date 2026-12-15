@@ -1344,7 +1344,7 @@ export const en: TranslationDictionary = {
 		kpiClientsTooltip: 'Number of clients with at least one transaction during the period',
 		noKpi: 'No data available',
 		noObjectifs: 'No objectives configured',
-		objectifsNotSet: 'Monthly objectives are not yet configured for this company.',
+		objectifsNotSet: 'Track monthly revenue, invoice count and quote conversion rate.',
 		configureObjectifs: 'Configure objectives',
 		objectifCA: (devise: string) => `Revenue target (${devise})`,
 		objectifFactures: 'Invoice target',

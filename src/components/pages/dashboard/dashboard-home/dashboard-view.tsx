@@ -13,6 +13,8 @@ import {
 	TextField,
 	Typography,
 } from '@mui/material';
+import { TrackChangesOutlined, TuneRounded } from '@mui/icons-material';
+import { alpha } from '@mui/material/styles';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
@@ -886,22 +888,60 @@ const MonthlyObjectivesSection: FC<ChartProps> = ({ dateParams, company_id, devi
 	// Show message with link if objectives are not set
 	if (!data.objectives_set) {
 		return (
-			<Card elevation={2} sx={{ p: 3, textAlign: 'center' }}>
-				<Typography
-					variant="body1"
-					gutterBottom
+			<Card
+				elevation={2}
+				sx={{
+					p: { xs: 2, sm: 2.5 },
+					display: 'grid',
+					gridTemplateColumns: { xs: 'auto minmax(0,1fr)', md: 'auto minmax(0,1fr) auto' },
+					columnGap: 2,
+					rowGap: 2,
+					alignItems: 'center',
+				}}
+			>
+				<Box
 					sx={{
-						color: 'text.secondary',
+						display: 'grid',
+						placeItems: 'center',
+						width: 48,
+						height: 48,
+						borderRadius: 2,
+						color: 'primary.main',
+						bgcolor: (theme) => alpha(theme.palette.primary.main, 0.13),
 					}}
 				>
-					{t.dashboard.objectifsNotSet}
-				</Typography>
+					<TrackChangesOutlined sx={{ fontSize: 30 }} />
+				</Box>
+				<Box>
+					<Typography variant="subtitle1" sx={{ fontWeight: 600, lineHeight: 1.4 }}>
+						{t.dashboard.noObjectifs}
+					</Typography>
+					<Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+						{t.dashboard.objectifsNotSet}
+					</Typography>
+				</Box>
 				{is_staff && (
-					<Link href={DASHBOARD_OBJECTIFS_MENSUELS} style={{ textDecoration: 'none' }}>
-						<Button variant="contained" sx={{ mt: 2 }}>
-							{t.dashboard.configureObjectifs}
-						</Button>
-					</Link>
+					<Button
+						component={Link}
+						href={DASHBOARD_OBJECTIFS_MENSUELS}
+						startIcon={<TuneRounded />}
+						size="small"
+						variant="contained"
+						disableElevation
+						sx={{
+							gridColumn: { xs: '1 / -1', md: 'auto' },
+							textTransform: 'none',
+							borderRadius: 5,
+							px: 2,
+							py: 1,
+							fontWeight: 600,
+							color: 'background.paper',
+							bgcolor: 'text.primary',
+							'&:hover': { bgcolor: 'text.secondary' },
+						}}
+					>
+						{t.dashboard.configureObjectifs}
+					</Button>
 				)}
 			</Card>
 		);

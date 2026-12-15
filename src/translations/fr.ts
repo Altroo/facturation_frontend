@@ -1353,7 +1353,8 @@ export const fr: TranslationDictionary = {
 		kpiClientsTooltip: 'Nombre de clients ayant au moins une transaction sur la période',
 		noKpi: 'Aucune donnée disponible',
 		noObjectifs: 'Aucun objectif configuré',
-		objectifsNotSet: 'Les objectifs mensuels ne sont pas encore configurés pour cette société.',
+		objectifsNotSet:
+			'Suivez le chiffre d’affaires, le nombre de factures et le taux de conversion des devis chaque mois.',
 		configureObjectifs: 'Configurer les objectifs',
 		objectifCA: (devise: string) => `Objectif CA (${devise})`,
 		objectifFactures: 'Objectif Factures',

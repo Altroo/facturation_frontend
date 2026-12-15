@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { alpha } from '@mui/material/styles';
 import { Alert, Box, Card, CardContent, Stack, Step, StepButton, Stepper, Typography } from '@mui/material';
 import { CheckCircle, Close, Description, Edit } from '@mui/icons-material';
 import type { LogistiqueOrder } from '@/types/logistiqueTypes';
@@ -61,32 +62,63 @@ export default function SupplierPurchaseSteps({
 		<Card elevation={2} sx={{ borderRadius: 2, minWidth: 0, flexShrink: 0 }}>
 			<CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
 				<Stack spacing={2} useFlexGap>
-					<Box ref={navigation} sx={{ overflowX: 'auto', p: 1 }}>
+					<Box ref={navigation} sx={{ overflowX: 'auto', px: 1, pt: 1, scrollbarWidth: 'thin' }}>
 						<Stepper
 							nonLinear
 							activeStep={steps.findIndex((step) => step.key === selected)}
 							alternativeLabel
 							sx={{
 								minWidth: steps.length * 100,
+								alignItems: 'stretch',
 								'& .MuiStep-root': { px: 0.5, minWidth: 0 },
-								'& .MuiStepButton-root[aria-current="step"]': {
-									bgcolor: 'action.selected',
+								'& .MuiStepConnector-line': { borderTopWidth: 2, borderColor: 'divider', borderRadius: 1 },
+								'& .MuiStepConnector-root.Mui-completed .MuiStepConnector-line': { borderColor: 'primary.main' },
+								'& .MuiStepButton-root': {
+									m: 0,
+									p: 0,
+									pb: 1.5,
+									width: '100%',
+									height: '100%',
+									alignItems: 'flex-start',
 									borderRadius: 1,
-									boxShadow: (theme) => '0 0 0 4px ' + theme.palette.action.selected,
 								},
-								'& .MuiStepButton-root[aria-current="step"] .MuiStepLabel-label': {
-									fontWeight: 700,
-									color: 'text.primary',
-								},
+								'& .MuiStepButton-root.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' },
 								'& .MuiStepLabel-label': { mt: 1, fontSize: '0.8rem', lineHeight: 1.4 },
-								'& .MuiStepButton-root': { m: 0, p: 0, width: '100%' },
+								'& .MuiStepIcon-root:not(.Mui-completed):not(.Mui-active)': {
+									color: 'background.paper',
+									'& circle': {
+										stroke: (theme) => alpha(theme.palette.text.secondary, 0.42),
+										strokeWidth: 1.5,
+										r: '11px',
+									},
+									'& text': { fill: (theme) => theme.palette.text.secondary, fontWeight: 600 },
+								},
+								'& .MuiStepButton-root[aria-selected="true"] .MuiStepIcon-root': {
+									color: (theme) => alpha(theme.palette.primary.main, 1),
+									borderRadius: '50%',
+									boxShadow: (theme) => '0 0 0 4px ' + alpha(theme.palette.primary.main, 0.19),
+								},
+								'& .MuiStepButton-root[aria-selected="true"] .MuiStepLabel-label': {
+									fontWeight: 700,
+									color: (theme) =>
+										alpha(theme.palette.mode === 'dark' ? theme.palette.primary.light : theme.palette.primary.dark, 1),
+								},
+								'& .MuiStepButton-root[aria-selected="true"]::after': {
+									content: '""',
+									position: 'absolute',
+									bottom: 0,
+									left: '18%',
+									right: '18%',
+									height: 3,
+									borderRadius: 2,
+									bgcolor: (theme) => alpha(theme.palette.primary.main, 1),
+								},
 							}}
 						>
 							{steps.map((step) => (
-								<Step key={step.key} completed={step.completed}>
+								<Step key={step.key} completed={step.completed} disabled={!step.accessible}>
 									<StepButton
 										ref={selected === step.key ? selectedButton : undefined}
-										disabled={!step.accessible}
 										onClick={() => {
 											onSelect(step.key);
 										}}

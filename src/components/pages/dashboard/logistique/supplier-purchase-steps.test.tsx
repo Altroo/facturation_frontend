@@ -33,6 +33,8 @@ beforeEach(() => {
 it('allows earlier steps and disables future steps', () => {
 	render(<SupplierPurchaseSteps {...props} />);
 	expect(screen.getByRole('tab', { name: /Production/ })).toBeDisabled();
+	expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Proforma');
+	expect(screen.getByRole('tab', { name: /Dossier/ })).toHaveAttribute('aria-selected', 'false');
 	fireEvent.click(screen.getByRole('tab', { name: /Dossier/ }));
 	expect(props.onSelect).toHaveBeenCalledWith('dossier');
 	expect(screen.getByText(/lecture seule/)).toBeInTheDocument();
