@@ -457,8 +457,8 @@ describe('ArticlesForm', () => {
 			});
 			renderWithProviders(<ArticlesForm session={mockSession} company_id={1} id={42} />);
 			fireEvent.click(screen.getByRole('button', { name: 'Ajouter un conditionnement' }));
-			fireEvent.change(screen.getByLabelText('Nom'), { target: { value: 'Carton' } });
-			fireEvent.change(screen.getByLabelText(/Quantité par colis/), { target: { value: '5,12' } });
+			fireEvent.change(screen.getByTestId('input-field-conditionnements.0.nom'), { target: { value: 'Carton' } });
+			fireEvent.change(screen.getByTestId('input-field-conditionnements.0.quantite'), { target: { value: '5,12' } });
 			fireEvent.click(screen.getByTestId('submit-button'));
 			await waitFor(() =>
 				expect(mockEditArticleMutation).toHaveBeenCalledWith({

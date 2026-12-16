@@ -361,7 +361,7 @@ export const ArticleFormContent: FC<FormikContentProps> = (props: FormikContentP
 		prix_vente: prixHTLabel,
 		tva: t.articles.fieldTva,
 		stock_minimum: 'Stock minimum',
-		conditionnements: 'Conditionnements',
+		conditionnements: t.articles.packagingSection,
 		categorie: t.articles.filterCategorie,
 		emplacement: t.articles.filterEmplacement,
 		unite: t.articles.filterUnite,
@@ -377,7 +377,7 @@ export const ArticleFormContent: FC<FormikContentProps> = (props: FormikContentP
 		if (hasAttemptedSubmit) {
 			Object.entries(formik.errors).forEach(([key, value]) => {
 				if (key === 'conditionnements' && Array.isArray(value))
-					errors[key] = 'Vérifiez les noms et les quantités des conditionnements.';
+					errors[key] = t.articles.packagingError;
 				if (key !== 'globalError' && typeof value === 'string') {
 					errors[key] = value;
 				}
@@ -928,12 +928,12 @@ export const ArticleFormContent: FC<FormikContentProps> = (props: FormikContentP
 											/>
 										}
 									/>
-									{formik.values.type_article === 'Produit' && (
-										<ArticlePackaging formik={formik} unit={selectedUnite?.code} />
-									)}
 								</Stack>
 							</CardContent>
 						</Card>
+						{formik.values.type_article === 'Produit' && (
+							<ArticlePackaging formik={formik} unit={selectedUnite?.code} />
+						)}
 						{/* Remarque */}
 						<Card elevation={2} sx={{ borderRadius: 2 }}>
 							<CardContent sx={{ p: 3 }}>

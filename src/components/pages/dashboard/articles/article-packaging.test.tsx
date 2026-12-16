@@ -16,6 +16,19 @@ function Form() {
 		</>
 	);
 }
+it('shows a separate card and keeps examples out of form data', () => {
+	render(<Form />);
+	const heading = screen.getByRole('heading', { name: 'Conditionnements' });
+	expect(heading.closest('.MuiCard-root')).toContainElement(
+		screen.getByRole('button', { name: 'Ajouter un conditionnement' }),
+	);
+	fireEvent.click(screen.getByRole('button', { name: 'Supprimer le conditionnement Carton' }));
+	expect(screen.getByText(/Sans conditionnement/)).toBeVisible();
+	fireEvent.click(screen.getByRole('button', { name: 'Ajouter un conditionnement' }));
+	expect(screen.getByPlaceholderText(/Ex. carton/i)).toHaveValue('');
+	expect(screen.getByPlaceholderText('Ex. 5,12')).toHaveValue('');
+	expect(JSON.parse(screen.getByTestId('items').textContent!)).toEqual([{ nom: '', quantite: '' }]);
+});
 it('adds, reorders and removes packages, keeping one default', () => {
 	render(<Form />);
 	const items = () => JSON.parse(screen.getByTestId('items').textContent!);
@@ -23,7 +36,7 @@ it('adds, reorders and removes packages, keeping one default', () => {
 	fireEvent.change(screen.getAllByLabelText('Nom')[1], { target: { value: 'Palette' } });
 	fireEvent.change(screen.getAllByLabelText('Quantité par colis (m²)')[1], { target: { value: '51,2' } });
 	fireEvent.click(screen.getByRole('radio', { name: 'Par défaut Palette' }));
-	expect(items()[0]).toEqual({ nom: 'Palette', quantite: '51,2' });
+	expect(items()[0]).toEqual({ nom: 'Palette', quantite: '51.2' });
 	expect(packagingSchema.safeParse(items()).success).toBe(true);
 	fireEvent.click(screen.getByRole('button', { name: 'Supprimer le conditionnement Palette' }));
 	expect(screen.getByRole('radio', { name: 'Par défaut Carton' })).toBeChecked();

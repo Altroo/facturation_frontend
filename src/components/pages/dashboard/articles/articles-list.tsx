@@ -170,7 +170,15 @@ const FormikContent: FC<FormikContentProps> = (props: FormikContentProps) => {
 					if (result.errors.length > 0) {
 						setImportErrors(result.errors);
 					}
-				} catch {
+				} catch (error) {
+					const rows = (error as { data?: { details?: { errors?: unknown } } })?.data?.details?.errors;
+					if (
+						Array.isArray(rows) &&
+						rows.length &&
+						rows.every((row) => Number.isInteger(row?.row) && typeof row?.message === 'string')
+					) {
+						setImportErrors(rows);
+					}
 					onError(t.articles.importError);
 				}
 			},

@@ -296,6 +296,17 @@ export type TranslationDictionary = {
 		identitySection: string;
 		pricesSection: string;
 		classificationSection: string;
+		packagingSection: string;
+		addPackaging: string;
+		packagingHint: string;
+		packagingEmpty: string;
+		packagingName: string;
+		packagingExample: string;
+		packagingQuantityExample: string;
+		packagingQuantity: string;
+		packagingDefault: string;
+		packagingDelete: string;
+		packagingError: string;
 		remarkSection: string;
 		datesSection: string;
 		colPhoto: string;

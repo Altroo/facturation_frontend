@@ -522,6 +522,20 @@ describe('ArticlesListClient', () => {
 	});
 
 	describe('CSV import and email', () => {
+		it('displays line feedback even when all import rows fail', async () => {
+			mockImportArticles.mockReturnValueOnce({
+				unwrap: () =>
+					Promise.reject({
+						status: 400,
+						data: { details: { errors: [{ row: 2, message: 'Conditionnement invalide.' }] } },
+					}),
+			});
+			const { container } = render(<ArticlesListClient session={mockSession} archived={false} />);
+			fireEvent.change(container.querySelector('input[type=file]')!, {
+				target: { files: [new File(['test'], 'articles.csv')] },
+			});
+			expect(await screen.findByText('Ligne 2 : Conditionnement invalide.')).toBeVisible();
+		});
 		it('renders toolbar actions (email and CSV import buttons)', () => {
 			render(<ArticlesListClient session={mockSession} archived={false} />);
 			expect(screen.getByTestId('toolbar-actions')).toBeInTheDocument();
