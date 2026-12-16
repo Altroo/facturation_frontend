@@ -1,3 +1,4 @@
+import type { Conditionnement } from '@/types/articleTypes';
 import type { ArticleClass, EmplacementClass, MarqueClass } from '@/models/classes';
 import type { DropDownType } from '@/types/accountTypes';
 import type { TranslationDictionary } from '@/types/languageTypes';
@@ -27,6 +28,9 @@ export type PurchaseFormMode =
 export type PurchaseDecision = 'control' | 'request_correction' | 'validate' | 'reject';
 
 export type PurchaseLineValues = {
+	quantityIsDefault?: boolean;
+	conditionnements?: Conditionnement[];
+	conditionnement?: Conditionnement | null;
 	photo?: string | null;
 	categorie_name?: string | null;
 	unite_name?: string | null;

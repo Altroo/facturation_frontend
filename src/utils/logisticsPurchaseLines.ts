@@ -21,7 +21,7 @@ export const purchasePriceDecimals = (price: number | null) =>
 export const purchaseLineFromArticle = (
 	article: Partial<ArticleClass> | undefined,
 	currency: string,
-	quantity = '1',
+	quantity?: string,
 ): PurchaseLineValues => ({
 	article: article?.id ?? null,
 	photo: typeof article?.photo === 'string' ? article.photo : null,
@@ -29,7 +29,10 @@ export const purchaseLineFromArticle = (
 	unite_name: article?.unite_name,
 	article_reference: article?.reference ?? '',
 	designation: article?.designation ?? '',
-	quantity,
+	conditionnements: article?.conditionnements,
+	conditionnement: article?.conditionnements?.[0],
+	quantityIsDefault: quantity === undefined,
+	quantity: quantity ?? article?.conditionnements?.[0]?.quantite ?? '1',
 	prix_achat: article?.devise_prix_achat === currency ? String(article.prix_achat ?? '') : '',
 	expected_emplacement: article?.emplacement ?? null,
 	origin_name: article?.emplacement_name ?? '',

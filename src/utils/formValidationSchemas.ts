@@ -322,6 +322,27 @@ const optionalArticlePriceField = z.preprocess(
 		.optional(),
 );
 
+export const packagingSchema = z
+	.array(
+		z.object({
+			nom: z.string({ error: 'Renseignez le nom du conditionnement.' }).trim().min(1, 'Renseignez le nom du conditionnement.').max(60, '60 caractères maximum.'),
+			quantite: z
+				.string({ error: 'Renseignez la quantité par colis.' })
+				.regex(/^\d{1,7}(?:[.,]\d{1,3})?$/, 'Utilisez au plus trois décimales.')
+				.refine((s) => Number(s.replace(',', '.')) > 0, 'La quantité doit être positive.'),
+		}),
+	)
+	.superRefine((items, ctx) => {
+		const names = new Set<string>();
+		items.forEach(({ nom }, i) => {
+			const key = nom.trim().toLowerCase();
+			if (names.has(key)) ctx.addIssue({ code: 'custom', path: [i, 'nom'], message: 'Ce nom est déjà utilisé.' });
+			names.add(key);
+		});
+	});
+
+export const articlePackagingSchema = z.object({ conditionnements: packagingSchema });
+
 export const articleSchema = z
 	.object({
 		type_article: z.enum(['Produit', 'Service']),
@@ -342,8 +363,13 @@ export const articleSchema = z
 		devise_prix_vente: z.enum(['MAD', 'EUR', 'USD']).default('MAD'),
 		tva: optionalTVANumberField(0),
 		stock_minimum: optionalNumberField(0).default(0),
+		conditionnements: packagingSchema.optional(),
 		remarque: optionalTextField(2, 2000).nullable(),
 		globalError: optionalTextField(1, 500),
+	})
+	.refine((data) => !data.conditionnements?.length || !!data.unite, {
+		error: 'Choisissez une unité pour les conditionnements.',
+		path: ['unite'],
 	})
 	.refine(
 		(data) => {

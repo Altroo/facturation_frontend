@@ -1,6 +1,7 @@
 'use client';
 import { useGetArticleQuery } from '@/store/services/article';
 import type { PurchaseFormValues, SupplierPurchaseDraftOptions } from '@/types/supplierPurchaseTypes';
+import { purchaseLineFromArticle } from '@/utils/logisticsPurchaseLines';
 import { purchaseDraft } from '@/utils/helpers';
 import { ARTICLES_ADD } from '@/utils/routes';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -49,19 +50,7 @@ export function useSupplierPurchaseDraft({
 					returnedArticle.company === company_id &&
 					!draft.lignes.some((line) => line.article === returnedArticle.id)
 				) {
-					const line = {
-						article: returnedArticle.id,
-						origin_name: returnedArticle.emplacement_name ?? '',
-						brand_name: returnedArticle.marque_name ?? '',
-						article_reference: returnedArticle.reference,
-						designation: returnedArticle.designation ?? '',
-						quantity: '1',
-						prix_achat:
-							returnedArticle.devise_prix_achat === draft.devise_proforma_fournisseur
-								? String(returnedArticle.prix_achat ?? '')
-								: '',
-						expected_emplacement: returnedArticle.emplacement ?? null,
-					};
+					const line = purchaseLineFromArticle(returnedArticle, draft.devise_proforma_fournisseur);
 					const empty = draft.lignes.findIndex((entry) => !entry.article);
 					if (empty >= 0) draft.lignes[empty] = line;
 					else draft.lignes.push(line);

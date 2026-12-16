@@ -1,3 +1,4 @@
+import type { Conditionnement } from '@/types/articleTypes';
 import type { PaginationResponseType, SessionProps } from '@/types/_initTypes';
 import type { TranslationDictionary } from '@/types/languageTypes';
 import type { Dispatch, ReactElement, ReactNode, RefObject, SetStateAction } from 'react';
@@ -64,6 +65,8 @@ export type LogistiqueDocumentField =
 	| 'bon_reception_file';
 
 export type LogistiqueLine = {
+	conditionnements?: Conditionnement[];
+	conditionnement?: Conditionnement | null;
 	photo?: string | null;
 	categorie_name?: string | null;
 	unite_name?: string | null;

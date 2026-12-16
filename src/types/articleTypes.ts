@@ -13,7 +13,11 @@ export type ImportArticlesResponseType = {
 	errors: { row: number; message: string }[];
 };
 
+// The first entry is the default. A line keeps its selected name and size.
+export type Conditionnement = { nom: string; quantite: string };
+
 export type ArticleSchemaType = {
+	conditionnements?: Conditionnement[];
 	type_article: TypeArticleType;
 	photo: string | ArrayBuffer;
 	photo_cropped: string | ArrayBuffer;

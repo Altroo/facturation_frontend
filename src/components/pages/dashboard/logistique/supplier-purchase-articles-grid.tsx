@@ -8,6 +8,8 @@ import {
 	Button,
 	IconButton,
 	InputAdornment,
+	MenuItem,
+	Select,
 	Stack,
 	TextField,
 	Tooltip,
@@ -42,8 +44,15 @@ type Props = {
 
 const inputTheme = gridInputTheme();
 const qty = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
-function rowFor(line: LogistiqueLine | PurchaseLineValues, index: number, currency: string) {
+function rowFor(line: LogistiqueLine | PurchaseLineValues, index: number, currency: string, editing: boolean) {
 	const quantity = line.quantity === '' ? null : Number(line.quantity);
+	const packages = line.conditionnements ?? [];
+	const selected = line.conditionnement;
+	const choices =
+		selected && !packages.some((item) => item.nom === selected.nom && item.quantite === selected.quantite)
+			? [selected, ...packages]
+			: packages;
+	const pack = selected ?? (editing ? choices[0] : undefined);
 	const price = line.prix_achat === '' ? null : Number(line.prix_achat);
 	return {
 		// A reference may occur several times. Formik paths always refer to the unfiltered array.
@@ -57,6 +66,9 @@ function rowFor(line: LogistiqueLine | PurchaseLineValues, index: number, curren
 		marque: 'marque_name' in line ? line.marque_name : line.brand_name,
 		categorie: line.categorie_name,
 		unit: line.unite_name,
+		choices,
+		pack,
+		packageLabel: pack ? [pack.nom, qty.format(Number(pack.quantite)), line.unite_name].filter(Boolean).join(' ') : '',
 		price,
 		quantity,
 		currency: 'devise_prix_achat' in line ? line.devise_prix_achat || currency : currency,
@@ -84,7 +96,13 @@ function ArticleInput({ row, editor }: { row: Row; editor: Editor }) {
 			withPurchaseLines(
 				previous,
 				previous.lignes.map((line, i) =>
-					i === index ? purchaseLineFromArticle(item, previous.devise_proforma_fournisseur, line.quantity) : line,
+					i === index
+						? purchaseLineFromArticle(
+								item,
+								previous.devise_proforma_fournisseur,
+								line.quantityIsDefault ? undefined : line.quantity,
+							)
+						: line,
 				),
 				articles,
 			),
@@ -92,7 +110,7 @@ function ArticleInput({ row, editor }: { row: Row; editor: Editor }) {
 		setSearch('');
 	};
 	return (
-		<Tooltip title={error || label} arrow>
+		<Tooltip title={error || label} placement="top" disableInteractive arrow>
 			<Box
 				sx={{ width: '100%', minWidth: 0, display: 'flex', alignItems: 'center', height: '100%', lineHeight: 'normal' }}
 				onKeyDown={(event) => {
@@ -184,10 +202,21 @@ function NumberCell({ row, editor, field }: { row: Row; editor: Editor; field: '
 	const error = errorFor(name);
 	const unit = isQty ? row.unit : row.currency;
 	const current = row.quantity ?? 0;
+	const increment = Number(row.pack?.quantite ?? 1);
+	const stepLabel = [qty.format(increment), row.unit].filter(Boolean).join(' ');
+	const setQuantity = (quantity: string) => {
+		const line = formik.values.lignes[row.index];
+		void formik.setFieldValue('lignes.' + row.index, {
+			...line,
+			quantity,
+			conditionnement: row.pack,
+			quantityIsDefault: false,
+		});
+	};
 	const step = (delta: number) => {
-		const next = Math.round((current + delta) * 1000) / 1000;
-		if (next <= 0 || next > 9999999.999) return;
-		void formik.setFieldValue(name, String(next));
+		const next = (Math.round(current * 1000) + delta * Math.round(increment * 1000)) / 1000;
+		if (!Number.isFinite(next) || next <= 0 || next > 9999999.999) return;
+		setQuantity(String(next));
 		void formik.setFieldTouched(name, true, false);
 	};
 	return (
@@ -231,7 +260,13 @@ function NumberCell({ row, editor, field }: { row: Row; editor: Editor; field: '
 				}}
 			>
 				{isQty && (
-					<IconButton size="small" aria-label="Diminuer" disabled={disabled || current <= 1} onClick={() => step(-1)}>
+					<IconButton
+						size="small"
+						aria-label="Diminuer"
+						title={'Retirer ' + stepLabel}
+						disabled={disabled || !Number.isFinite(current) || current <= increment}
+						onClick={() => step(-1)}
+					>
 						<Remove fontSize="small" />
 					</IconButton>
 				)}
@@ -240,7 +275,7 @@ function NumberCell({ row, editor, field }: { row: Row; editor: Editor; field: '
 					type="text"
 					placeholder={isQty ? '1' : '0,00'}
 					value={formik.values.lignes[row.index]?.[field] ?? ''}
-					onChange={formik.handleChange(name)}
+					onChange={isQty ? (event) => setQuantity(event.target.value) : formik.handleChange(name)}
 					onBlur={formik.handleBlur(name)}
 					fullWidth
 					size="small"
@@ -267,7 +302,12 @@ function NumberCell({ row, editor, field }: { row: Row; editor: Editor; field: '
 					<IconButton
 						size="small"
 						aria-label="Augmenter"
-						disabled={disabled || current + 1 > 9999999.999}
+						title={'Ajouter ' + stepLabel}
+						disabled={
+							disabled ||
+							!Number.isFinite(current) ||
+							Math.round(current * 1000) + Math.round(increment * 1000) > 9999999999
+						}
 						onClick={() => step(1)}
 					>
 						<Add fontSize="small" />
@@ -317,7 +357,44 @@ function textCell({ value }: Cell) {
 	);
 }
 
-function columnsFor(editor?: Editor): GridColDef<Row>[] {
+function PackageCell({ row, editor }: { row: Row; editor?: Editor }) {
+	if (!row.pack) return null;
+	if (!editor || row.choices.length === 1)
+		return (
+			<DarkTooltip title={row.packageLabel}>
+				<Typography variant="body2" noWrap>
+					{row.packageLabel}
+				</Typography>
+			</DarkTooltip>
+		);
+	return (
+		<Select
+			variant="standard"
+			disableUnderline
+			fullWidth
+			size="small"
+			value={row.choices.findIndex((option) => option.nom === row.pack?.nom && option.quantite === row.pack?.quantite)}
+			inputProps={{ 'aria-label': 'Conditionnement ligne ' + (row.index + 1) }}
+			disabled={editor.disabled}
+			sx={{ fontSize: '0.875rem' }}
+			onKeyDown={(e) => e.stopPropagation()}
+			onChange={(e) =>
+				void editor.formik.setFieldValue(
+					'lignes.' + row.index + '.conditionnement',
+					row.choices[Number(e.target.value)],
+				)
+			}
+		>
+			{row.choices.map((option, i) => (
+				<MenuItem value={i} key={i}>
+					{option.nom} · {qty.format(Number(option.quantite))} {row.unit}
+				</MenuItem>
+			))}
+		</Select>
+	);
+}
+
+function columnsFor(editor: Editor | undefined, showPackages: boolean): GridColDef<Row>[] {
 	const columns: GridColDef<Row>[] = [
 		{ field: 'photo', headerName: 'Photo', width: 62, sortable: false, filterable: false, renderCell: PhotoCell },
 	];
@@ -350,6 +427,15 @@ function columnsFor(editor?: Editor): GridColDef<Row>[] {
 				value == null ? '-' : [formatNumberWithSpaces(value, purchasePriceDecimals(value)), row.currency].join(' '),
 			renderCell: editor ? ({ row }) => <NumberCell row={row} editor={editor} field="prix_achat" /> : undefined,
 		},
+	);
+	if (showPackages)
+		columns.push({
+			field: 'packageLabel',
+			headerName: 'Conditionnement',
+			width: 180,
+			renderCell: ({ row }) => <PackageCell row={row} editor={editor} />,
+		});
+	columns.push(
 		{
 			field: 'quantity',
 			headerName: 'Quantité',
@@ -401,8 +487,10 @@ function columnsFor(editor?: Editor): GridColDef<Row>[] {
 
 export default function SupplierPurchaseArticlesGrid({ lines, currency, editor, children }: Props) {
 	const apiRef = useGridApiRef();
-	const rows = useMemo(() => lines.map((line, i) => rowFor(line, i, currency)), [lines, currency]);
-	const columns = useMemo(() => columnsFor(editor), [editor]);
+	const editing = !!editor;
+	const rows = useMemo(() => lines.map((line, i) => rowFor(line, i, currency, editing)), [lines, currency, editing]);
+	const showPackages = rows.some((row) => row.pack);
+	const columns = useMemo(() => columnsFor(editor, showPackages), [editor, showPackages]);
 	const [target, setTarget] = useState({ revision: 0, index: 0, pageSize: 10 });
 	// Start a fresh view only to reveal an appended or invalid line hidden by a search or sort.
 	const reveal = (index: number) => {

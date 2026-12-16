@@ -309,7 +309,7 @@ jest.mock('@/utils/formValidationSchemas', () => ({
 }));
 
 jest.mock('zod-formik-adapter', () => ({
-	toFormikValidationSchema: jest.fn(() => undefined),
+	toFormikValidationSchema: jest.fn(() => ({ validate: async () => undefined })),
 }));
 
 jest.mock('@/utils/routes', () => ({
@@ -440,6 +440,32 @@ describe('ArticlesForm', () => {
 			await waitFor(() => expect(mockAddArticleMutation).toHaveBeenCalled());
 			expect(mockAddArticleMutation.mock.calls[0][0].data).toEqual(expect.objectContaining({ prix_vente: ht, tva }));
 			expect(mockAddArticleMutation.mock.calls[0][0].data.prix_vente_base).toBe('TTC');
+		});
+
+		it('only sends packages when pricing an imported item is still pending', async () => {
+			mockUseGetArticleQuery.mockReturnValue({
+				data: {
+					id: 42,
+					reference: 'QA002',
+					designation: 'Dalle',
+					type_article: 'produit',
+					unite: 1,
+					prix_achat: 15,
+					prix_vente: 0,
+				},
+				isLoading: false,
+			});
+			renderWithProviders(<ArticlesForm session={mockSession} company_id={1} id={42} />);
+			fireEvent.click(screen.getByRole('button', { name: 'Ajouter un conditionnement' }));
+			fireEvent.change(screen.getByLabelText('Nom'), { target: { value: 'Carton' } });
+			fireEvent.change(screen.getByLabelText(/Quantité par colis/), { target: { value: '5,12' } });
+			fireEvent.click(screen.getByTestId('submit-button'));
+			await waitFor(() =>
+				expect(mockEditArticleMutation).toHaveBeenCalledWith({
+					id: 42,
+					data: { conditionnements: [{ nom: 'Carton', quantite: '5.12' }] },
+				}),
+			);
 		});
 
 		it('reopens a saved article as HT and keeps its price on update', async () => {

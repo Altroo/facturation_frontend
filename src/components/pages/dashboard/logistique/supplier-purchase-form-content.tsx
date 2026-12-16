@@ -266,6 +266,9 @@ export default function SupplierPurchaseFormContent({
 			order?.lignes?.map((line) => ({
 				id: line.id,
 				article: line.article,
+				conditionnements: line.conditionnements,
+				conditionnement:
+					line.conditionnement ?? (order.is_proforma_step_complete ? undefined : line.conditionnements?.[0]),
 				origin_name: line.expected_emplacement_name ?? '',
 				photo: line.photo,
 				categorie_name: line.categorie_name,
@@ -433,13 +436,16 @@ export default function SupplierPurchaseFormContent({
 							JSON.stringify(values.lignes) !== JSON.stringify(formik.initialValues.lignes)
 								? {
 										...(order?.is_proforma_step_complete ? { lignes_retirees: values.lignes_retirees ?? [] } : {}),
-										lignes: values.lignes.map(({ id, article, quantity, prix_achat, expected_emplacement }) => ({
-											...(order?.is_proforma_step_complete ? { id } : {}),
-											article,
-											quantity,
-											prix_achat,
-											expected_emplacement,
-										})),
+										lignes: values.lignes.map(
+											({ id, article, quantity, prix_achat, expected_emplacement, conditionnement }) => ({
+												...(order?.is_proforma_step_complete || conditionnement ? { id } : {}),
+												...(conditionnement ? { conditionnement } : {}),
+												article,
+												quantity,
+												prix_achat,
+												expected_emplacement,
+											}),
+										),
 									}
 								: {}),
 							...(values.proforma_fournisseur_file

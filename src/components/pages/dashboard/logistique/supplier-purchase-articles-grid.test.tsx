@@ -36,7 +36,7 @@ function Form({ initial = [] }: { initial?: PurchaseLineValues[] }) {
 				currency="EUR"
 				editor={{
 					formik,
-					articles: [article],
+					articles: [article, { ...tile, id: 15, reference: 'QA002', designation: 'Dalle' }],
 					t,
 					disabled: false,
 					loadingArticles: false,
@@ -113,4 +113,71 @@ it('keeps repeated references distinct on later pages and only removes the selec
 	await waitFor(() => expect(values().lignes_retirees).toEqual([110]));
 	expect(values().lignes).toHaveLength(11);
 	expect(values().lignes.at(-1)?.article).toBeNull();
+});
+
+const carton = { nom: 'Carton', quantite: '5.120' };
+const palette = { nom: 'Palette', quantite: '51.200' };
+const tile = { ...article, unite_name: 'm²', prix_achat: 15, conditionnements: [carton, palette] };
+const tileLine = purchaseLineFromArticle(tile, 'EUR', '235.52');
+const step = (name: string) => screen.getByRole('button', { name });
+
+it('steps by the selected packaging without rescaling a manually entered quantity or changing the price', async () => {
+	expect(purchaseLineFromArticle(tile, 'EUR').quantity).toBe('5.120');
+	render(<Form initial={[tileLine]} />);
+	const up = await screen.findByRole('button', { name: 'Augmenter' });
+	expect(up).toHaveAttribute('title', 'Ajouter 5,12 m²');
+	fireEvent.click(up);
+	expect(values().lignes[0].quantity).toBe('240.64');
+	expect(await screen.findByText(/3\s?609,60 EUR/)).toBeVisible();
+	fireEvent.click(step('Diminuer'));
+	expect(values().lignes[0].quantity).toBe('235.52');
+	fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Conditionnement ligne 1' }));
+	fireEvent.click(await screen.findByRole('option', { name: /Palette/ }));
+	await waitFor(() =>
+		expect(values().lignes[0]).toMatchObject({ quantity: '235.52', prix_achat: '15', conditionnement: palette }),
+	);
+	fireEvent.click(step('Augmenter'));
+	expect(values().lignes[0].quantity).toBe('286.72');
+	fireEvent.change(screen.getByRole('textbox', { name: /Quantité achetée/ }), { target: { value: '12,345' } });
+	expect(step('Diminuer')).toBeDisabled();
+	fireEvent.click(step('Augmenter'));
+	expect(values().lignes[0].quantity).toBe('63.545');
+});
+
+it('keeps a historical size after a catalog change and prevents exceeding the quantity limit', async () => {
+	render(<Form initial={[{ ...tileLine, conditionnements: [palette], quantity: '9999999.999' }]} />);
+	expect(await screen.findByRole('button', { name: 'Augmenter' })).toBeDisabled();
+	fireEvent.click(step('Diminuer'));
+	expect(values().lignes[0].quantity).toBe('9999994.879');
+});
+
+it('keeps legacy history unchanged but picks up a new default on the first step', async () => {
+	const legacy = { ...tileLine, conditionnement: undefined };
+	const { unmount } = render(<SupplierPurchaseArticlesGrid lines={[legacy]} currency="EUR" />);
+	expect(await screen.findByText('15212 2000')).toBeVisible();
+	expect(screen.queryByText('Conditionnement')).not.toBeInTheDocument();
+	unmount();
+	render(<Form initial={[legacy]} />);
+	fireEvent.click(await screen.findByRole('button', { name: 'Augmenter' }));
+	expect(values().lignes[0]).toMatchObject({ quantity: '240.64', conditionnement: carton });
+});
+
+it('changes only automatically seeded quantities when replacing or clearing a selection', async () => {
+	render(<Form />);
+	add();
+	const select = async (label: RegExp) => {
+		fireEvent.mouseDown(screen.getByRole('combobox', { name: /Article : référence/ }));
+		fireEvent.click(await screen.findByRole('option', { name: label }));
+	};
+	await select(/Dalle/);
+	expect(values().lignes[0].quantity).toBe('5.120');
+	await select(/Kit de montage/);
+	expect(values().lignes[0].quantity).toBe('1');
+	await select(/Dalle/);
+	fireEvent.click(screen.getByTitle(/Clear|Effacer/));
+	expect(values().lignes[0].quantity).toBe('1');
+	await select(/Dalle/);
+	fireEvent.change(screen.getByRole('textbox', { name: /Quantité achetée/ }), { target: { value: '3' } });
+	await select(/Kit de montage/);
+	expect(values().lignes[0].quantity).toBe('3');
 });

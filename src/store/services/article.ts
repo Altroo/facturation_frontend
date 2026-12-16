@@ -75,7 +75,7 @@ export const articleApi = createApi({
 		editArticle: builder.mutation<SuccessResponseType<ArticleClass>, { id: number; data: Partial<ArticleClass> }>({
 			query: ({ id, data }) => ({
 				url: `${process.env.NEXT_PUBLIC_ARTICLE_ROOT}/${id}/`,
-				method: 'PUT',
+				method: Object.keys(data).length === 1 && data.conditionnements ? 'PATCH' : 'PUT',
 				data,
 			}),
 			invalidatesTags: ['Article', 'Dashboard'],

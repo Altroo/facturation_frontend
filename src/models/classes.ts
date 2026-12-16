@@ -1,6 +1,6 @@
 import type { NbrEmployeType, CiviliteType, ManagedByType, ManagedByWriteOnlyType } from '@/types/companyTypes';
 import type { TypeClientType } from '@/types/clientTypes';
-import type { TypeArticleType, CurrencyType, SalePriceBasis } from '@/types/articleTypes';
+import type { Conditionnement, TypeArticleType, CurrencyType, SalePriceBasis } from '@/types/articleTypes';
 import type { TypeFactureLivraisonDevisStatus, TypeRemiseType } from '@/types/devisTypes';
 import type { ReglementStatutType } from '@/types/reglementTypes';
 
@@ -93,6 +93,7 @@ export class ClientClass {
 }
 
 export class ArticleClass {
+	public conditionnements?: Conditionnement[];
 	public prix_vente_base: SalePriceBasis = 'HT';
 	public stock_minimum = 0;
 	public readonly stock_management_enabled = false;

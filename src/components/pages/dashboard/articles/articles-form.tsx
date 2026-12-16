@@ -51,7 +51,8 @@ import {
 	Straighten as StraightenIcon,
 	Warning as WarningIcon,
 } from '@mui/icons-material';
-import { useFormik } from 'formik';
+import ArticlePackaging from './article-packaging';
+import { useFormik, validateYupSchema, yupToFormErrors } from 'formik';
 import { toFormikValidationSchema } from 'zod-formik-adapter';
 import CustomTextInput from '@/components/formikElements/customTextInput/customTextInput';
 import FormattedNumberInput from '@/components/formikElements/formattedNumberInput/formattedNumberInput';
@@ -75,7 +76,6 @@ import type {
 	ArticleSchemaType,
 	ArticlesFormFormikContentProps as FormikContentProps,
 	ArticlesFormProps as Props,
-	TypeArticleType,
 	SalePriceBasis,
 } from '@/types/articleTypes';
 import {
@@ -96,7 +96,7 @@ import {
 	useGetMarqueListQuery,
 	useGetUniteListQuery,
 } from '@/store/services/parameter';
-import { getArticleSchema } from '@/utils/formValidationSchemas';
+import { getArticleSchema, articlePackagingSchema } from '@/utils/formValidationSchemas';
 import CustomSquareImageUploading from '@/components/formikElements/customSquareImageUploading/customSquareImageUploading';
 import ApiAlert from '@/components/formikElements/apiLoading/apiAlert/apiAlert';
 import ClientArticleWrapperForm from '@/components/pages/dashboard/shared/client-article-form/clientArticleWrapperForm';
@@ -163,42 +163,66 @@ export const ArticleFormContent: FC<FormikContentProps> = (props: FormikContentP
 	const initialCodeReference = isEditMode ? (rawData?.reference ?? '') : (generatedCodeData?.reference ?? '');
 
 	// Formik
+	const initialValues: ArticleSchemaType = {
+		type_article: rawData?.type_article?.toLowerCase() === 'service' ? 'Service' : 'Produit',
+		reference: initialCodeReference,
+		company: company_id,
+		emplacement: rawData?.emplacement ?? null,
+		marque: rawData?.marque ?? null,
+		categorie: rawData?.categorie ?? null,
+		unite: rawData?.unite ?? null,
+		conditionnements: rawData?.conditionnements ?? [],
+		designation: rawData?.designation ?? '',
+		prix_achat: isNectarCompany ? 0 : (rawData?.prix_achat ?? 0),
+		devise_prix_achat: isNectarCompany ? (rawData?.devise_prix_vente ?? 'MAD') : (rawData?.devise_prix_achat ?? 'MAD'),
+		prix_vente:
+			rawData?.prix_vente_base === 'TTC'
+				? calculateSalePriceTTC(Number(rawData.prix_vente ?? 0), Number(rawData.tva ?? 20))
+				: (rawData?.prix_vente ?? 0),
+		prix_vente_base: rawData?.prix_vente_base ?? 'HT',
+		devise_prix_vente: rawData?.devise_prix_vente ?? 'MAD',
+		photo: rawData?.photo ?? '',
+		photo_cropped: rawData?.photo ?? '',
+		// default 20 unless backend gives another value
+		tva: rawData?.tva ?? 20,
+		stock_minimum: rawData?.stock_minimum ?? 0,
+		remarque: rawData?.remarque ?? '',
+		globalError: '',
+	};
+	// An imported item may still be awaiting its selling price. Only validate
+	// and send the package list if the user left every other field untouched.
+	const packagingOnly = (values: ArticleSchemaType) =>
+		isEditMode &&
+		!!values.unite &&
+		values.type_article === 'Produit' &&
+		JSON.stringify(values.conditionnements) !== JSON.stringify(initialValues.conditionnements) &&
+		(Object.keys(values) as (keyof ArticleSchemaType)[]).every(
+			(key) => key === 'conditionnements' || values[key] === initialValues[key],
+		);
 	const formik = useFormik<ArticleSchemaType>({
-		initialValues: {
-			type_article: (rawData?.type_article as TypeArticleType) ?? 'Produit',
-			reference: initialCodeReference,
-			company: company_id,
-			emplacement: rawData?.emplacement ?? null,
-			marque: rawData?.marque ?? null,
-			categorie: rawData?.categorie ?? null,
-			unite: rawData?.unite ?? null,
-			designation: rawData?.designation ?? '',
-			prix_achat: isNectarCompany ? 0 : (rawData?.prix_achat ?? 0),
-			devise_prix_achat: isNectarCompany
-				? (rawData?.devise_prix_vente ?? 'MAD')
-				: (rawData?.devise_prix_achat ?? 'MAD'),
-			prix_vente:
-				rawData?.prix_vente_base === 'TTC'
-					? calculateSalePriceTTC(Number(rawData.prix_vente ?? 0), Number(rawData.tva ?? 20))
-					: (rawData?.prix_vente ?? 0),
-			prix_vente_base: rawData?.prix_vente_base ?? 'HT',
-			devise_prix_vente: rawData?.devise_prix_vente ?? 'MAD',
-			photo: rawData?.photo ?? '',
-			photo_cropped: rawData?.photo ?? '',
-			// default 20 unless backend gives another value
-			tva: rawData?.tva ?? 20,
-			stock_minimum: rawData?.stock_minimum ?? 0,
-			remarque: rawData?.remarque ?? '',
-			globalError: '',
-		},
+		initialValues,
 		enableReinitialize: true,
 		validateOnMount: true,
-		validationSchema: toFormikValidationSchema(getArticleSchema(companyData?.stock_management_enabled === true)),
+		validate: async (values) => {
+			const schema = packagingOnly(values)
+				? toFormikValidationSchema(articlePackagingSchema)
+				: toFormikValidationSchema(getArticleSchema(companyData?.stock_management_enabled === true));
+			try {
+				await validateYupSchema(values, schema);
+			} catch (error) {
+				if (error instanceof Error && error.name === 'ValidationError') return yupToFormErrors(error);
+				throw error;
+			}
+		},
 		onSubmit: async (data, { setFieldError }) => {
 			setHasAttemptedSubmit(true);
 			setIsPending(true);
 			// eslint-disable-next-line @typescript-eslint/no-unused-vars
 			const { globalError, ...payload } = data;
+			payload.conditionnements = (data.conditionnements ?? []).map(({ nom, quantite }) => ({
+				nom: nom.trim(),
+				quantite: quantite.trim().replace(',', '.'),
+			}));
 			payload.prix_achat = Number(payload.prix_achat ?? 0);
 			// Persist the entry basis while keeping document and PDF prices in HT.
 			payload.prix_vente = calculateSalePriceHT(
@@ -217,7 +241,10 @@ export const ArticleFormContent: FC<FormikContentProps> = (props: FormikContentP
 				async () => {
 					try {
 						if (isEditMode) {
-							await updateArticle({ data: submissionPayload, id: id! }).unwrap();
+							await updateArticle({
+								data: packagingOnly(data) ? { conditionnements: payload.conditionnements } : submissionPayload,
+								id: id!,
+							}).unwrap();
 							onSuccess(t.articles.updateSuccess);
 						} else {
 							const result = await addArticle({
@@ -225,7 +252,13 @@ export const ArticleFormContent: FC<FormikContentProps> = (props: FormikContentP
 							}).unwrap();
 							if (onCreated) {
 								onSuccess(t.articles.addSuccess);
-								onCreated(result);
+								onCreated({
+									...result,
+									unite_name: result.unite_name ?? selectedUnite?.code ?? null,
+									marque_name: result.marque_name ?? selectedMarque?.code ?? null,
+									categorie_name: result.categorie_name ?? selectedCategorie?.code ?? null,
+									emplacement_name: result.emplacement_name ?? selectedEmplacement?.code ?? null,
+								});
 								return;
 							}
 							if (returnUrl && result.id) {
@@ -328,6 +361,7 @@ export const ArticleFormContent: FC<FormikContentProps> = (props: FormikContentP
 		prix_vente: prixHTLabel,
 		tva: t.articles.fieldTva,
 		stock_minimum: 'Stock minimum',
+		conditionnements: 'Conditionnements',
 		categorie: t.articles.filterCategorie,
 		emplacement: t.articles.filterEmplacement,
 		unite: t.articles.filterUnite,
@@ -342,6 +376,8 @@ export const ArticleFormContent: FC<FormikContentProps> = (props: FormikContentP
 		const errors: Record<string, string> = {};
 		if (hasAttemptedSubmit) {
 			Object.entries(formik.errors).forEach(([key, value]) => {
+				if (key === 'conditionnements' && Array.isArray(value))
+					errors[key] = 'Vérifiez les noms et les quantités des conditionnements.';
 				if (key !== 'globalError' && typeof value === 'string') {
 					errors[key] = value;
 				}
@@ -470,7 +506,11 @@ export const ArticleFormContent: FC<FormikContentProps> = (props: FormikContentP
 									exclusive
 									onChange={(_, val) => {
 										if (val) {
-											void formik.setFieldValue('type_article', val);
+											void formik.setValues((previous) => ({
+												...previous,
+												type_article: val,
+												conditionnements: val === 'Service' ? [] : previous.conditionnements,
+											}));
 											formik.setErrors({});
 										}
 									}}
@@ -888,6 +928,9 @@ export const ArticleFormContent: FC<FormikContentProps> = (props: FormikContentP
 											/>
 										}
 									/>
+									{formik.values.type_article === 'Produit' && (
+										<ArticlePackaging formik={formik} unit={selectedUnite?.code} />
+									)}
 								</Stack>
 							</CardContent>
 						</Card>

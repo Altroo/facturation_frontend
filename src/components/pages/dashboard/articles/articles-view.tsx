@@ -416,6 +416,16 @@ const ArticlesViewClient: FC<Props> = ({ session, company_id, id }) => {
 										<InfoRow icon={<StarIcon />} label={t.articles.filterMarque} value={client?.marque_name} />
 										<Divider />
 										<InfoRow icon={<StraightenIcon />} label={t.articles.filterUnite} value={client?.unite_name} />
+										{client?.conditionnements?.map((pack, i) => (
+											<Box key={pack.nom}>
+												<Divider />
+												<InfoRow
+													icon={<Inventory2Icon />}
+													label={pack.nom + (i === 0 ? ' (par défaut)' : '')}
+													value={Number(pack.quantite).toLocaleString('fr-FR') + ' ' + (client.unite_name ?? '')}
+												/>
+											</Box>
+										))}
 										<Divider />
 										<InfoRow
 											icon={<LocationOnIcon />}
