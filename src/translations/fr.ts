@@ -210,6 +210,9 @@ export const fr: TranslationDictionary = {
 			'Il semble que nous ne puissions pas nous connecter. Veuillez vérifier votre connexion réseau et réessayer.',
 	},
 	pdf: {
+		previewTitle: 'Aperçu du PDF',
+		download: 'Télécharger le PDF',
+		previewUnavailable: 'Ce navigateur ne peut pas afficher le PDF ici. Téléchargez-le pour l’ouvrir ou l’imprimer.',
 		translationPending: 'La traduction de ce document est en attente. Elle se poursuit en arrière-plan. Veuillez réessayer plus tard.',
 		generatePdf: 'Génération du PDF',
 		preparingPdf: 'Préparation du PDF en cours…',

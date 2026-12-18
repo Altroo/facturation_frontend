@@ -1,3 +1,4 @@
+import { PdfPreviewProvider } from '@/providers/pdfPreviewProvider';
 import { type ReactNode, type ReactElement } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -68,7 +69,7 @@ const mockSession: AppSession = {
 	},
 };
 
-const renderWithProviders = (ui: ReactElement) => render(<Provider store={store}>{ui}</Provider>);
+const renderWithProviders = (ui: ReactElement) => render(<Provider store={store}><PdfPreviewProvider>{ui}</PdfPreviewProvider></Provider>);
 
 const defaultProps = { session: mockSession, company_id: 1, id: 123 };
 
@@ -361,7 +362,10 @@ describe('ClientsViewClient', () => {
 			fireEvent.click(screen.getByRole('button', { name: 'Imprimer le relevé' }));
 			expect(fetchPdfBlob).not.toHaveBeenCalled();
 			fireEvent.click(screen.getByRole('button', { name: /English|Anglais/ }));
-			await waitFor(() => expect(open).toHaveBeenCalledWith('blob:statement-pdf', '_blank'));
+			const preview = await screen.findByRole('dialog', { name: 'Aperçu du PDF' });
+			expect(within(preview).getByTitle('Aperçu du PDF')).toHaveAttribute('src', 'blob:statement-pdf');
+			expect(within(preview).getByText('Télécharger le PDF')).toHaveAttribute('download', 'releve-client-123.pdf');
+			expect(open).not.toHaveBeenCalled();
 			const [url, token] = jest.mocked(fetchPdfBlob).mock.calls[0];
 			expect(url).toContain('/client/pdf/en/123/?');
 			expect(new URLSearchParams(url.split('?')[1])).toEqual(
@@ -370,6 +374,8 @@ describe('ClientsViewClient', () => {
 			expect(token).toBe('test-token');
 			expect(createObjectURL).toHaveBeenCalledWith(blob);
 			jest.advanceTimersByTime(60_000);
+			expect(revokeObjectURL).not.toHaveBeenCalled();
+			fireEvent.click(within(preview).getByRole('button', { name: 'Fermer' }));
 			expect(revokeObjectURL).toHaveBeenCalledWith('blob:statement-pdf');
 		});
 

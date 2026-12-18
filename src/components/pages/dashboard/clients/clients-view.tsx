@@ -1,5 +1,6 @@
 'use client';
 
+import { usePdfPreview } from '@/providers/pdfPreviewProvider';
 import { showPdfError } from '@/utils/pdfErrors';
 
 import {
@@ -155,6 +156,7 @@ const ClientsViewClient: FC<Props> = ({ session, company_id, id }) => {
 	const [deleteRecord] = useDeleteClientMutation();
 	const { onSuccess, onError, onInfo } = useToast();
 	const { t, language } = useLanguage();
+	const openPdf = usePdfPreview();
 	const [showDeleteModal, setShowDeleteModal] = useState(false);
 	const [showLanguageModal, setShowLanguageModal] = useState(false);
 	const [historyTab, setHistoryTab] = useState(0);
@@ -334,9 +336,7 @@ const ClientsViewClient: FC<Props> = ({ session, company_id, id }) => {
 				type: statementType,
 			});
 			const blob = await fetchPdfBlob(url, token);
-			const blobUrl = window.URL.createObjectURL(blob);
-			window.open(blobUrl, '_blank');
-			setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60_000);
+			openPdf(blob, `releve-client-${id}.pdf`);
 		} catch (error) {
 			showPdfError(error, onError, onInfo, t.pdf.translationPending, t.errors.documentOpenError);
 		}

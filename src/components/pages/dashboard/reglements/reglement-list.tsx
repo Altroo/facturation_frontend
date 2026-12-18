@@ -1,5 +1,6 @@
 'use client';
 
+import { usePdfPreview } from '@/providers/pdfPreviewProvider';
 import { showPdfError } from '@/utils/pdfErrors';
 
 import { extractApiErrorMessage, formatDate, formatNumberWithSpaces, runWithCleanup } from '@/utils/helpers';
@@ -60,6 +61,7 @@ const FormikContent: FC<FormikContentProps> = (props: FormikContentProps) => {
 	const { session, company_id, role } = props;
 	const { onSuccess, onError, onInfo } = useToast();
 	const { t } = useLanguage();
+	const openPdf = usePdfPreview();
 	const statutFilterOptions = [
 		{ value: 'Valide', label: t.reglements.statusValide, color: 'success' as const },
 		{ value: 'Annulé', label: t.reglements.statusAnnule, color: 'error' as const },
@@ -290,12 +292,7 @@ const FormikContent: FC<FormikContentProps> = (props: FormikContentProps) => {
 				try {
 					const url = REGLEMENT_PDF(printReglementId, company_id, language);
 					const blob = await fetchPdfBlob(url, token);
-					const blobUrl = window.URL.createObjectURL(blob);
-					window.open(blobUrl, '_blank');
-
-					setTimeout(() => {
-						window.URL.revokeObjectURL(blobUrl);
-					}, 60_000);
+					openPdf(blob, `reglement-${printReglementId}.pdf`);
 				} catch (error) {
 					showPdfError(error, onError, onInfo, t.pdf.translationPending, t.errors.documentOpenError);
 				}

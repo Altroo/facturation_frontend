@@ -1,5 +1,6 @@
 'use client';
 
+import { usePdfPreview } from '@/providers/pdfPreviewProvider';
 import { showPdfError } from '@/utils/pdfErrors';
 
 import { extractApiErrorMessage, listReturnUrl, runWithCleanup } from '@/utils/helpers';
@@ -31,6 +32,7 @@ const DevisViewClient: FC<Props> = ({ session, company_id, id }) => {
 	const [deleteRecord] = useDeleteDeviMutation();
 	const { onSuccess, onError, onInfo } = useToast();
 	const { t } = useLanguage();
+	const showPdfPreview = usePdfPreview();
 	const [showDeleteModal, setShowDeleteModal] = useState(false);
 	const [showLanguageModal, setShowLanguageModal] = useState(false);
 	const [pendingPdfType, setPendingPdfType] = useState<DocumentPdfType | null>(null);
@@ -74,9 +76,7 @@ const DevisViewClient: FC<Props> = ({ session, company_id, id }) => {
 				try {
 					const url = DEVIS_PDF(id, company_id, pendingPdfType, language);
 					const blob = await fetchPdfBlob(url, token);
-					const blobUrl = window.URL.createObjectURL(blob);
-					window.open(blobUrl, '_blank');
-					setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60_000);
+					showPdfPreview(blob, `devis-${id}.pdf`);
 				} catch (error) {
 					showPdfError(error, onError, onInfo, t.pdf.translationPending, t.errors.documentOpenError);
 				}

@@ -1,3 +1,4 @@
+import { PdfPreviewProvider } from '@/providers/pdfPreviewProvider';
 import { type ReactNode } from 'react';
 import { render, screen, cleanup, fireEvent, act, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
@@ -552,14 +553,15 @@ describe('ReglementListClient', () => {
 		});
 
 		it('opens PDF in new tab on language select', async () => {
-			render(<ReglementListClient session={mockSession} />);
+			render(<PdfPreviewProvider><ReglementListClient session={mockSession} /></PdfPreviewProvider>);
 			await act(async () => {
 				fireEvent.click(screen.getAllByText('Afficher le reçu de règlement')[0]);
 			});
 			await act(async () => {
 				fireEvent.click(screen.getByText('Français'));
 			});
-			expect(mockOpen).toHaveBeenCalled();
+			expect(await screen.findByRole('dialog', { name: 'Aperçu du PDF' })).toBeInTheDocument();
+			expect(mockOpen).not.toHaveBeenCalled();
 		});
 
 		it('closes language modal on Close', async () => {

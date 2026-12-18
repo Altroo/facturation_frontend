@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { Description as DescriptionIcon, Receipt as ReceiptIcon } from '@mui/icons-material';
 import type {
@@ -11,6 +11,14 @@ import type {
 } from '@/types/companyDocumentsTypes';
 import type { DeviClass } from '@/models/classes';
 import { translations } from '@/translations';
+import { fetchPdfBlob } from '@/utils/apiHelpers';
+
+const mockOpenPdf = jest.fn();
+jest.mock('@/providers/pdfPreviewProvider', () => ({ usePdfPreview: () => mockOpenPdf }));
+jest.mock('@/utils/apiHelpers', () => ({
+	...jest.requireActual('@/utils/apiHelpers'),
+	fetchPdfBlob: jest.fn(),
+}));
 
 // Mock next/navigation
 const mockPush = jest.fn();
@@ -864,8 +872,10 @@ describe('CompanyDocumentsListContent', () => {
 			(window.open as jest.Mock).mockRestore();
 		});
 
-		it('shows print menu when print button is clicked', async () => {
-			const { container } = render(
+		it('opens the chosen quote PDF from the Actions column in the app', async () => {
+			const blob = new Blob(['pdf'], { type: 'application/pdf' });
+			jest.mocked(fetchPdfBlob).mockResolvedValueOnce(blob);
+			render(
 				<CompanyDocumentsListContent
 					companyId={1}
 					role="Caissier"
@@ -882,15 +892,14 @@ describe('CompanyDocumentsListContent', () => {
 				/>,
 			);
 
-			// Find print button (PrintIcon)
-			const printButtons = container.querySelectorAll('[data-testid*="PrintIcon"]');
-			if (printButtons.length > 0) {
-				fireEvent.click(printButtons[0] as Element);
-				// The menu should appear - verify it can be rendered
-				await waitFor(() => {
-					expect(container).toBeInTheDocument();
-				});
-			}
+			const row = within(screen.getByTestId('row-1'));
+			fireEvent.click(row.getByRole('button', { name: 'Afficher' }));
+			fireEvent.click(await screen.findByRole('menuitem', { name: 'Imprimer PDF' }));
+			fireEvent.click(screen.getByRole('button', { name: 'Français' }));
+
+			await waitFor(() => expect(mockOpenPdf).toHaveBeenCalledWith(blob, 'devis-1.pdf'));
+			expect(fetchPdfBlob).toHaveBeenCalledWith('http://localhost:8000/api/devis/1/pdf/?company_id=1', mockToken);
+			expect(window.open).not.toHaveBeenCalled();
 		});
 
 		it('renders config with print actions', () => {

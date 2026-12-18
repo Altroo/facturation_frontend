@@ -1,5 +1,6 @@
 'use client';
 
+import { usePdfPreview } from '@/providers/pdfPreviewProvider';
 import { showPdfError } from '@/utils/pdfErrors';
 
 import { listReturnUrl, runWithCleanup, extractApiErrorMessage } from '@/utils/helpers';
@@ -33,6 +34,7 @@ const BonDeLivraisonViewClient: FC<Props> = ({ session, company_id, id }) => {
 	const [deleteRecord] = useDeleteBonDeLivraisonMutation();
 	const { onSuccess, onError, onInfo } = useToast();
 	const { t } = useLanguage();
+	const openPdf = usePdfPreview();
 	const [showDeleteModal, setShowDeleteModal] = useState(false);
 	const [showLanguageModal, setShowLanguageModal] = useState(false);
 
@@ -70,9 +72,7 @@ const BonDeLivraisonViewClient: FC<Props> = ({ session, company_id, id }) => {
 		try {
 			const url = BON_DE_LIVRAISON_PDF(id, company_id, 'normal', language);
 			const blob = await fetchPdfBlob(url, token);
-			const blobUrl = window.URL.createObjectURL(blob);
-			window.open(blobUrl, '_blank');
-			setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60_000);
+			openPdf(blob, `bon-de-livraison-${id}.pdf`);
 		} catch (error) {
 			showPdfError(error, onError, onInfo, t.pdf.translationPending, t.errors.documentOpenError);
 		}

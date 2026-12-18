@@ -209,6 +209,9 @@ export const en: TranslationDictionary = {
 		networkError: 'It seems we cannot connect. Please check your network connection and try again.',
 	},
 	pdf: {
+		previewTitle: 'PDF preview',
+		download: 'Download PDF',
+		previewUnavailable: 'This browser cannot display the PDF here. Download it to open or print it.',
 		translationPending: 'This document is awaiting translation. Processing continues in the background. Please try again later.',
 		generatePdf: 'PDF Generation',
 		preparingPdf: 'Preparing your PDF…',

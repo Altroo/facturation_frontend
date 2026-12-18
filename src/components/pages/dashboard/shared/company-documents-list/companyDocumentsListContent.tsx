@@ -1,5 +1,6 @@
 'use client';
 
+import { usePdfPreview } from '@/providers/pdfPreviewProvider';
 import { showPdfError } from '@/utils/pdfErrors';
 
 import { useState, type ReactNode, type JSX, type MouseEvent } from 'react';
@@ -143,6 +144,7 @@ function CompanyDocumentsListContent<TDocument extends DocumentListClass>(
 
 	const { onSuccess, onError, onInfo } = useToast();
 	const { t } = useLanguage();
+	const openPdf = usePdfPreview();
 
 	const { data, isLoading, refetch } = queryResult;
 	const { data: rawClientsData } = useGetClientsListQuery(
@@ -285,12 +287,7 @@ function CompanyDocumentsListContent<TDocument extends DocumentListClass>(
 				try {
 					const url = selectedPrintAction.urlGenerator(printMenuItemId, companyId, language);
 					const blob = await fetchPdfBlob(url, accessToken);
-					const blobUrl = window.URL.createObjectURL(blob);
-					window.open(blobUrl, '_blank');
-
-					setTimeout(() => {
-						window.URL.revokeObjectURL(blobUrl);
-					}, 60_000);
+					openPdf(blob, `${config.labels.documentTypeName}-${printMenuItemId}.pdf`);
 				} catch (error) {
 					showPdfError(error, onError, onInfo, t.pdf.translationPending, t.errors.documentOpenError);
 				}

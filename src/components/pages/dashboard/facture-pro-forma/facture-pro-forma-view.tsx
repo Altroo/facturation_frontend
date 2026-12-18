@@ -1,5 +1,6 @@
 'use client';
 
+import { usePdfPreview } from '@/providers/pdfPreviewProvider';
 import { showPdfError } from '@/utils/pdfErrors';
 
 import { extractApiErrorMessage, listReturnUrl, runWithCleanup } from '@/utils/helpers';
@@ -36,6 +37,7 @@ const FactureProFormaViewClient: FC<Props> = ({ session, company_id, id }) => {
 	const [deleteRecord] = useDeleteFactureProFormaMutation();
 	const { onSuccess, onError, onInfo } = useToast();
 	const { t } = useLanguage();
+	const showPdfPreview = usePdfPreview();
 	const [showDeleteModal, setShowDeleteModal] = useState(false);
 	const [showLanguageModal, setShowLanguageModal] = useState(false);
 	const [pendingPdfType, setPendingPdfType] = useState<DocumentPdfType | null>(null);
@@ -81,9 +83,7 @@ const FactureProFormaViewClient: FC<Props> = ({ session, company_id, id }) => {
 				try {
 					const url = FACTURE_PRO_FORMA_PDF(id, company_id, pendingPdfType, language);
 					const blob = await fetchPdfBlob(url, token);
-					const blobUrl = window.URL.createObjectURL(blob);
-					window.open(blobUrl, '_blank');
-					setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60_000);
+					showPdfPreview(blob, `facture-pro-forma-${id}.pdf`);
 				} catch (error) {
 					showPdfError(error, onError, onInfo, t.pdf.translationPending, t.errors.documentOpenError);
 				}

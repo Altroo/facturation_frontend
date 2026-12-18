@@ -216,6 +216,9 @@ export type TranslationDictionary = {
 		networkError: string;
 	};
 	pdf: {
+		previewTitle: string;
+		download: string;
+		previewUnavailable: string;
 		translationPending: string;
 		generatePdf: string;
 		preparingPdf: string;
