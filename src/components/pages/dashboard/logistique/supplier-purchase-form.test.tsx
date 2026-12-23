@@ -19,6 +19,7 @@ const mockOnSuccess = jest.fn();
 const mockOnError = jest.fn();
 const mockExtractProforma = jest.fn();
 const mockProformaFields = jest.fn();
+const mockCompanyQuery = jest.fn();
 jest.mock('@/utils/helpers', () => ({ ...jest.requireActual('@/utils/helpers'), purchaseDraft: jest.fn() }));
 jest.mock('next/navigation', () => ({
 	useRouter: () => ({ push: mockPush, replace: mockReplace }),
@@ -33,7 +34,7 @@ jest.mock('@/utils/hooks', () => ({
 }));
 jest.mock('@/store/services/company', () => ({
 	useGetUserCompaniesQuery: jest.fn(),
-	useGetCompanyQuery: () => ({ data: { stock_management_enabled: false } }),
+	useGetCompanyQuery: () => mockCompanyQuery(),
 }));
 jest.mock('../articles/articles-form', () => ({
 	ArticleFormContent: ({ onCancel }: { onCancel: () => void }) => (
@@ -124,6 +125,7 @@ const save = () => fireEvent.click(screen.getByRole('button', { name: /^(Enregis
 
 beforeEach(() => {
 	jest.clearAllMocks();
+	mockCompanyQuery.mockReturnValue({ data: { stock_management_enabled: false } });
 	jest.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
 	(useAppSelector as jest.Mock).mockImplementation((selector) =>
 		selector === getInitStateToken ? { user: { pk: 27 } } : [],
@@ -142,6 +144,50 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('SupplierPurchaseForm', () => {
+	it('prefills the outstanding proforma quantities and submits the quantities the user confirms', async () => {
+		mockCompanyQuery.mockReturnValue({ data: { stock_management_enabled: true } });
+		const product = {
+			article: 41,
+			article_reference: 'CAR-001',
+			designation: 'Carrelage',
+			type_article: 'Produit',
+			expected_emplacement: 8,
+		};
+		(useGetLogistiqueQuery as jest.Mock).mockReturnValue({
+			data: {
+				...order,
+				statut: 'Dédouanement',
+				lignes: [
+					{ ...product, id: 101, quantity: '215.040', received_quantity: '0.000', remaining_quantity: '215.040' },
+					{ ...product, id: 102, quantity: '51.200', received_quantity: '10.240', remaining_quantity: '40.960' },
+					{ ...product, id: 103, quantity: '20.480', received_quantity: '20.480', remaining_quantity: '0.000' },
+					{ ...product, id: 104, type_article: 'Service', quantity: '1.000', remaining_quantity: '1.000' },
+				],
+			},
+			refetch: mockRefetch,
+		});
+		await renderForm('reception');
+
+		const quantities = screen.getAllByRole('textbox', { name: 'Quantité reçue maintenant' });
+		expect(quantities).toHaveLength(2);
+		expect(quantities[0]).toHaveValue('215,04');
+		expect(quantities[1]).toHaveValue('40,96');
+		expect(mockPurchase).not.toHaveBeenCalled();
+
+		fireEvent.change(quantities[0], { target: { value: '0' } });
+		fireEvent.change(quantities[1], { target: { value: '15,365' } });
+		const upload = new File(['%PDF-1.4'], 'reception.pdf', { type: 'application/pdf' });
+		fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [upload] } });
+		save();
+
+		await waitFor(() => expect(mockPurchase).toHaveBeenCalledTimes(1));
+		const body = mockPurchase.mock.calls[0][0].data as FormData;
+		expect(body.get('action')).toBe('reception');
+		expect(JSON.parse(String(body.get('lines')))).toEqual([
+			{ logistics_line: 102, article: 41, quantity: '15.365', emplacement: 8 },
+		]);
+	});
+
 	it('offers exactly the eleven Incoterms 2020 and retains the selected code', async () => {
 		await renderForm('proforma');
 		fireEvent.mouseDown(screen.getByRole('combobox', { name: /Incoterm/ }));

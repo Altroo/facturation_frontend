@@ -286,7 +286,7 @@ export default function SupplierPurchaseFormContent({
 			article_reference: line.article_reference,
 			designation: line.designation,
 			remaining_quantity: value(line.remaining_quantity),
-			quantity: '',
+			quantity: value(line.remaining_quantity),
 			emplacement: value(line.expected_emplacement),
 		})),
 		proforma_fournisseur_file: null,

@@ -521,6 +521,15 @@ export default function SupplierPurchaseFormFields({
 							'Référence du bon de réception ou du document reçu, si disponible.',
 						),
 					)}
+				{managedReceipt &&
+					!isCorrection &&
+					formik.values.reception_lignes.length > 0 &&
+					full(
+						<Typography variant="body2" color="text.secondary">
+							Les quantités restant à recevoir sur la proforma sont préremplies. Vérifiez les quantités livrées et
+							indiquez 0 pour les articles non reçus.
+						</Typography>,
+					)}
 				{managedReceipt
 					? (isCorrection ? [] : formik.values.reception_lignes).map((line, index) => (
 							<Box key={line.logistics_line} sx={{ gridColumn: { md: '1 / -1' } }}>
