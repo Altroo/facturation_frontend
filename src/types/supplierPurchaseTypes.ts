@@ -187,7 +187,15 @@ export type SupplierPurchaseDraftOptions = Pick<
 
 export type SupplierPurchaseProformaFieldsProps = Pick<
 	SupplierPurchaseFormFieldsProps,
-	'formik' | 'articles' | 'setSearch' | 'disabled' | 'addNewArticle' | 'loadingArticles' | 'hasAnomaly' | 'order'
+	| 'formik'
+	| 'articles'
+	| 'setSearch'
+	| 'disabled'
+	| 'addNewArticle'
+	| 'loadingArticles'
+	| 'hasAnomaly'
+	| 'order'
+	| 'isCorrection'
 > & {
 	companyId: number;
 	text: (

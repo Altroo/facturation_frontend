@@ -11,6 +11,7 @@ import FormCard, { full } from './supplier-purchase-form-card';
 
 export default function SupplierPurchaseProformaFields({
 	companyId,
+	isCorrection,
 	order,
 	text,
 	date,
@@ -29,7 +30,7 @@ export default function SupplierPurchaseProformaFields({
 	checkbox,
 	hasAnomaly,
 }: SupplierPurchaseProformaFieldsProps) {
-	const linesLocked = !!order?.is_proforma_step_complete && !order.workflow?.proforma_lines_editable;
+	const linesLocked = !!order?.is_proforma_step_complete && !isCorrection;
 	return (
 		<>
 			<FormCard key="proforma" title="Proforma fournisseur" icon={<Description color="primary" />}>
@@ -65,13 +66,13 @@ export default function SupplierPurchaseProformaFields({
 				editor={
 					linesLocked
 						? undefined
-						: { formik, articles, addNewArticle, disabled, errorFor, loadingArticles, setSearch, t }
+						: { formik, articles, addNewArticle, disabled, errorFor, loadingArticles, setSearch, t, isCorrection }
 				}
 			>
 				<Stack spacing={2} sx={{ mt: 2 }}>
-					{linesLocked && (
+					{isCorrection && order?.is_proforma_step_complete && (
 						<Typography variant="body2" color="text.secondary">
-							Les articles sont en lecture seule après l’engagement du paiement ou de la réception.
+							La modification des lignes conserve les paiements et les mouvements de stock déjà enregistrés.
 						</Typography>
 					)}
 					{full(

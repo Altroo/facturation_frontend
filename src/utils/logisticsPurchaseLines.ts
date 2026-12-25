@@ -43,6 +43,7 @@ export function withPurchaseLines(
 	values: PurchaseFormValues,
 	lines: PurchaseLineValues[],
 	articles: Partial<ArticleClass>[] = [],
+	{ preserveMerchandise = false } = {},
 ): PurchaseFormValues {
 	const names = (items: PurchaseLineValues[], key: 'origin_name' | 'brand_name') =>
 		[
@@ -60,10 +61,14 @@ export function withPurchaseLines(
 		].join(', ');
 	const retained = new Set(lines.map((line) => line.id));
 	const removed = values.lignes.flatMap((line) => (line.id && !retained.has(line.id) ? [line.id] : []));
-	return {
+	const updated = {
 		...values,
 		lignes_retirees: [...(values.lignes_retirees ?? []), ...removed],
 		lignes: lines,
+	};
+	if (preserveMerchandise) return updated;
+	return {
+		...updated,
 		origine_marchandise:
 			!values.origine_marchandise || values.origine_marchandise === names(values.lignes, 'origin_name')
 				? names(lines, 'origin_name')

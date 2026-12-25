@@ -34,7 +34,7 @@ import { gridInputTheme } from '@/utils/themes';
 type Editor = Pick<
 	SupplierPurchaseProformaFieldsProps,
 	'formik' | 'articles' | 'setSearch' | 'disabled' | 'addNewArticle' | 'loadingArticles' | 'errorFor' | 't'
->;
+> & { isCorrection?: boolean };
 type Props = {
 	lines: readonly (LogistiqueLine | PurchaseLineValues)[];
 	currency: string;
@@ -105,6 +105,7 @@ function ArticleInput({ row, editor }: { row: Row; editor: Editor }) {
 						: line,
 				),
 				articles,
+				{ preserveMerchandise: editor.isCorrection },
 			),
 		);
 		setSearch('');
@@ -473,6 +474,7 @@ function columnsFor(editor: Editor | undefined, showPackages: boolean): GridColD
 								previous,
 								previous.lignes.filter((_, i) => i !== row.index),
 								editor.articles,
+								{ preserveMerchandise: editor.isCorrection },
 							),
 						)
 					}

@@ -831,3 +831,70 @@ it('explains why committed purchase terms are read-only', async () => {
 	expect(screen.getByRole('combobox', { name: /Conditions d’achat/ })).toBeDisabled();
 	expect(screen.getByText(/conditions d’achat sont verrouillées/)).toBeVisible();
 });
+
+it('edits received proforma lines in a proposal and requires the reason before submitting', async () => {
+	const line = {
+		article: 1,
+		article_reference: 'CAR-001',
+		designation: 'Carrelage',
+		quantity: '2.000',
+		received_quantity: '2.000',
+		marque_name: 'Marque A',
+		expected_emplacement_name: 'Dépôt',
+		prix_achat: '50.00',
+		expected_emplacement: 8,
+	};
+	(useGetLogistiqueQuery as jest.Mock).mockReturnValue({
+		data: {
+			...order,
+			statut: 'Réception locale',
+			is_proforma_step_complete: true,
+			numero_proforma_fournisseur: 'PF-123',
+			date_proforma_fournisseur: '2026-10-29',
+			montant_proforma_fournisseur: '200.00',
+			devise_proforma_fournisseur: 'EUR',
+			condition_achat: 'advance100',
+			incoterm: 'CIF',
+			delai_proforma_jours: 10,
+			proforma_fournisseur_file: '/media/ancien.pdf',
+			lignes: [
+				{ ...line, id: 41 },
+				{ ...line, id: 42 },
+			],
+			workflow: {
+				etape_courante: 'reception',
+				etapes: [{ key: 'proforma', completed: true, accessible: true }],
+				proforma_condition_editable: false,
+				proforma_total_editable: false,
+				proforma_lines_editable: false,
+			},
+		},
+	});
+	await renderForm('proforma&proposer=1');
+	expect(screen.getByRole('textbox', { name: /Montant total fournisseur/ })).toBeDisabled();
+	expect(screen.getByRole('button', { name: /Ajouter article/i })).toBeEnabled();
+	fireEvent.click(screen.getByRole('button', { name: 'Retirer l’article 1' }));
+	expect(screen.getByRole('combobox', { name: /Article : référence et désignation/ })).toBeEnabled();
+	fireEvent.click(screen.getByRole('button', { name: 'Diminuer' }));
+	fireEvent.change(screen.getByRole('textbox', { name: /Prix unitaire d’achat/ }), { target: { value: '49,9756' } });
+	const reason = screen.getByRole('textbox', { name: /Motif de la modification/ });
+	const submit = screen.getByRole('button', { name: 'Soumettre les modifications' });
+	fireEvent.click(submit);
+	await waitFor(() => expect(reason).toHaveAttribute('aria-invalid', 'true'));
+	expect(mockPurchase).not.toHaveBeenCalled();
+	fireEvent.change(reason, { target: { value: '  Carreaux cassés à la livraison.  ' } });
+	fireEvent.click(submit);
+	await waitFor(() => expect(mockPurchase).toHaveBeenCalledTimes(1));
+	expect(mockPurchase.mock.calls[0][0].data).toMatchObject({
+		action: 'demander_modification',
+		etape: 'proforma',
+		remarque: 'Carreaux cassés à la livraison.',
+		modifications: {
+			action: 'proforma',
+			lignes_retirees: [41],
+			origine_marchandise: '',
+			nature_marchandise: '',
+			lignes: [{ id: 42, article: 1, quantity: '1', prix_achat: '49.9756' }],
+		},
+	});
+});

@@ -69,7 +69,6 @@ export default function SupplierPurchaseFormFields({
 		order?.is_proforma_step_complete &&
 		(name === 'devise_proforma_fournisseur' ||
 			(name === 'condition_achat' && !order.workflow?.proforma_condition_editable) ||
-			(name.startsWith('lignes.') && !order.workflow?.proforma_lines_editable) ||
 			(name === 'montant_proforma_fournisseur' && !order.workflow?.proforma_total_editable));
 	const placeholderFor = (name: string, label: string) =>
 		t.logistique.placeholders[name.split('.').at(-1) ?? name] ?? label;
@@ -314,6 +313,7 @@ export default function SupplierPurchaseFormFields({
 				companyId={order?.company ?? Number(query.get('company_id'))}
 				order={order}
 				key="proforma"
+				isCorrection={isCorrection}
 				text={text}
 				date={date}
 				number={number}
