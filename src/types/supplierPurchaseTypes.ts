@@ -139,6 +139,7 @@ export type SupplierPurchaseSchemaContext = {
 	existingTitleFile?: boolean;
 	managedReceipt?: boolean;
 	maxPayment?: number;
+	paymentProofOptional?: boolean;
 };
 
 export type SupplierPurchaseFormContentProps = LogistiqueFormProps & {

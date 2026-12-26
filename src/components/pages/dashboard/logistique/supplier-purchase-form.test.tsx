@@ -74,7 +74,7 @@ jest.mock('@/store/services/logistique', () => ({
 	useExtractSupplierProformaMutation: () => [mockExtractProforma, {}],
 	useRequestPurchasePaymentMutation: () => [jest.fn()],
 	useRecordLogistiquePaymentExecutionMutation: () => [jest.fn()],
-	useValidateLogistiquePaymentMutation: () => [jest.fn()],
+	useValidateLogistiquePaymentMutation: () => [mockValidatePayment],
 	useAddLogistiqueSupplierMutation: () => [jest.fn()],
 	useEditLogistiqueSupplierMutation: () => [jest.fn()],
 }));
@@ -112,6 +112,9 @@ const mockPurchase = jest.fn<{ unwrap: typeof mockUnwrap }, [{ id: number; data:
 	() => ({ unwrap: mockUnwrap }),
 );
 const mockAddNote = jest.fn<{ unwrap: typeof mockUnwrap }, [{ id: number; data: FormData }]>(() => ({
+	unwrap: mockUnwrap,
+}));
+const mockValidatePayment = jest.fn<{ unwrap: typeof mockUnwrap }, [{ id: number; data: FormData }]>(() => ({
 	unwrap: mockUnwrap,
 }));
 const mockRefetch = jest.fn();
@@ -350,6 +353,38 @@ describe('SupplierPurchaseForm', () => {
 		await renderForm(mode);
 		expect(screen.getByText('Accès refusé')).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Enregistrer' })).not.toBeInTheDocument();
+	});
+
+	it.each([true, false])('uses the installment proof requirement (optional = %s)', async (optional) => {
+		(useGetUserCompaniesQuery as jest.Mock).mockReturnValue({ data: [{ id: 12, role: 'Comptable' }] });
+		(useGetLogistiqueQuery as jest.Mock).mockReturnValue({
+			data: {
+				...order,
+				echeancier_paiement: [
+					{
+						id: 43,
+						montant_prevu: '700.00',
+						pourcentage: 70,
+						devise: 'EUR',
+						methode_paiement: optional ? 'Remise documentaire' : 'LC',
+						justificatif_facultatif: optional,
+					},
+				],
+			},
+			refetch: mockRefetch,
+		});
+		await renderForm('justificatif&echeance_id=43');
+		if (optional) {
+			fireEvent.click(screen.getByRole('button', { name: 'Valider le paiement' }));
+			await waitFor(() => expect(mockValidatePayment).toHaveBeenCalledTimes(1));
+			const body = mockValidatePayment.mock.calls[0][0].data;
+			expect(body.get('echeance_id')).toBe('43');
+			expect(body.has('swift_file')).toBe(false);
+		} else {
+			save();
+			expect((await screen.findAllByText(/Joignez le justificatif bancaire/)).length).toBeGreaterThan(0);
+			expect(mockValidatePayment).not.toHaveBeenCalled();
+		}
 	});
 
 	it('prevents accounting submission without a matching payment installment', async () => {

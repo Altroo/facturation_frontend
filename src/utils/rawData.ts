@@ -394,7 +394,7 @@ export const NECTAR_RAISON_SOCIALE = 'IMMOBILIERE NECTAR';
 
 export const PURCHASE_CONDITIONS = [
 	['documentary100', '100 % par remise documentaire'],
-	['advance30_lc70', '30 % d’avance et 70 % par lettre de crédit (LC)'],
+	['advance30_lc70', '30 % d’avance et 70 % par crédit documentaire (lettre de crédit, LC)'],
 	['advance30_documentary70', '30 % d’avance et 70 % par remise documentaire'],
 	['advance100', '100 % d’avance (total inférieur à 18 000)'],
 	['advance30_transfer70', '30 % d’avance et 70 % par virement'],

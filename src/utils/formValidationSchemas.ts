@@ -919,6 +919,12 @@ const documentFile = z
 	})
 	.nullable();
 
+export const creditOpeningSchema = z.object({
+	accuse_ouverture_file: documentFile.refine((file) => !!file, {
+		error: 'Joignez l’accusé d’ouverture du crédit documentaire.',
+	}),
+});
+
 const formShape = z.object({
 	date_validite_titre_du: z.string().default(''),
 	date_validite_titre_au: z.string().default(''),
@@ -1217,7 +1223,8 @@ export const getSupplierPurchaseSchema = (mode: PurchaseFormMode, context: Suppl
 			text('reference_paiement', 120);
 		} else if (mode === 'justificatif') {
 			id('echeance_id');
-			if (!values.swift_file) issue(['swift_file'], 'Joignez le justificatif bancaire.');
+			if (!context.paymentProofOptional && !values.swift_file)
+				issue(['swift_file'], 'Joignez le justificatif bancaire.');
 		} else if (mode === 'remarque') {
 			required('remarque', 'Renseignez votre remarque.');
 		}

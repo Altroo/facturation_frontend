@@ -41,7 +41,15 @@ export default function SupplierPurchaseForm(props: LogistiqueFormProps) {
 	const requestedMode: PurchaseFormMode = allowedModes.has(requested) ? (requested as PurchaseFormMode) : 'dossier';
 	const mode: PurchaseFormMode = order?.can_adopt_supplier_workflow ? 'dossier' : requestedMode;
 	const company = (companies ?? companiesState)?.find((entry) => entry.id === props.company_id);
-	const title = !props.id && mode === 'dossier' ? 'Nouveau dossier fournisseur' : titles[mode];
+	const title =
+		!props.id && mode === 'dossier'
+			? 'Nouveau dossier fournisseur'
+			: mode === 'justificatif' &&
+				  order?.echeancier_paiement?.some(
+						(item) => item.id === Number(query.get('echeance_id')) && item.justificatif_facultatif,
+				  )
+				? 'Validation du paiement'
+				: titles[mode];
 	const paymentActionsUrl =
 		props.id &&
 		company &&

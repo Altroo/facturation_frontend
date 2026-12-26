@@ -148,6 +148,7 @@ export type LogistiquePaymentInstallment = {
 	methode_paiement: LogistiquePaymentMethod;
 	commentaire: string;
 	justificatif_file: string | null;
+	justificatif_facultatif?: boolean;
 	execution_enregistree_le: string | null;
 	execution_enregistree_par: number | null;
 	execution_enregistree_par_name: string | null;
@@ -339,6 +340,17 @@ export type LogistiqueOrder = {
 	events?: LogistiqueEvent[];
 	proformas_detail?: LogistiqueProformaDetail[];
 	echeancier_paiement?: LogistiquePaymentInstallment[];
+	credit_documentaire?: {
+		demande_le: string;
+		demande_par: number | null;
+		comptable: number | null;
+		comptable_name: string | null;
+		ouvert_le: string | null;
+		ouvert_par: number | null;
+		accuse_ouverture_file: string | null;
+		transmis_fournisseur_le: string | null;
+		transmis_par: number | null;
+	} | null;
 	process_notes?: LogistiqueProcessNote[];
 };
 
@@ -530,6 +542,7 @@ export type LogistiqueDocumentItem = {
 };
 
 export type LogistiqueDocumentsFormCardProps = {
+	title?: string;
 	items: LogistiqueDocumentItem[];
 	selectedField: LogistiqueDocumentField;
 	onSelectedFieldChangeAction: (field: LogistiqueDocumentField) => void;

@@ -20,6 +20,7 @@ import {
 	useTheme,
 } from '@mui/material';
 import {
+	AccountBalance,
 	ArrowBack,
 	Business,
 	CalendarToday,
@@ -43,6 +44,7 @@ import ApiProgress from '@/components/formikElements/apiLoading/apiProgress/apiP
 import ActionModals from '@/components/htmlElements/modals/actionModal/actionModals';
 import NoPermission from '@/components/shared/noPermission/noPermission';
 import { LogistiqueDocumentsViewCard } from './logistique-documents-card';
+import CreditOpeningForm from './credit-opening-form';
 import SupplierPurchaseArticlesGrid from './supplier-purchase-articles-grid';
 import SupplierPurchaseSteps from './supplier-purchase-steps';
 import { PurchaseHistory, PurchaseReceipts } from './supplier-purchase-sections';
@@ -255,7 +257,7 @@ export default function SupplierPurchase({ session, company_id, id }: Logistique
 			).map(([field, label]) => ({ field, label, currentUrl: order[field] }))
 		: [];
 	function supplierProof(item: LogistiquePaymentInstallment) {
-		if (!item.paiement_valide_le) return null;
+		if (!item.paiement_valide_le || (item.justificatif_facultatif && !item.justificatif_file)) return null;
 		if (item.preuve_envoyee_fournisseur_le)
 			return (
 				<Alert severity="success">
@@ -287,7 +289,15 @@ export default function SupplierPurchase({ session, company_id, id }: Logistique
 							{item.declencheur === 'advance' ? 'Avance' : Number(item.pourcentage) < 100 ? 'Solde' : 'Paiement'}{' '}
 							{Number(item.pourcentage)} % : {money(item.montant_prevu, item.devise)}
 						</Typography>
-						<Chip size="small" label={item.statut_traitement} color={item.paiement_valide_le ? 'success' : 'default'} />
+						<Chip
+							size="small"
+							label={
+								item.justificatif_facultatif && item.statut_traitement === 'Paiement effectué – Justificatif à joindre'
+									? 'Paiement effectué · À valider'
+									: item.statut_traitement
+							}
+							color={item.paiement_valide_le ? 'success' : 'default'}
+						/>
 					</Stack>
 					<Box sx={grid}>
 						<InfoRow label="Méthode" value={item.methode_paiement} icon={<Payment />} />
@@ -321,7 +331,7 @@ export default function SupplierPurchase({ session, company_id, id }: Logistique
 								actionButton('Enregistrer le paiement', () => edit('paiement', item.id), true, <Payment />)}
 							{item.statut_traitement === 'Paiement effectué – Justificatif à joindre' &&
 								actionButton(
-									'Joindre et valider le justificatif',
+									item.justificatif_facultatif ? 'Valider le paiement' : 'Joindre et valider le justificatif',
 									() => edit('justificatif', item.id),
 									true,
 									<CheckCircle />,
@@ -379,6 +389,116 @@ export default function SupplierPurchase({ session, company_id, id }: Logistique
 			</Box>
 		);
 	}
+	const credit = order?.credit_documentaire;
+	const creditBalance = order?.echeancier_paiement?.filter((item) => item.declencheur !== 'advance');
+	const creditCard = order?.condition_achat === 'advance30_lc70' &&
+		order.is_proforma_step_complete &&
+		(credit || (active && creditBalance?.some((item) => !item.paiement_valide_le))) && (
+			<DetailCard
+				title="Crédit documentaire"
+				icon={<AccountBalance color="primary" />}
+				action={
+					<Chip
+						size="small"
+						color={credit?.ouvert_le ? 'success' : credit ? 'warning' : 'default'}
+						label={
+							credit?.transmis_fournisseur_le
+								? 'Accusé transmis'
+								: credit?.ouvert_le
+									? 'Crédit ouvert'
+									: credit
+										? 'Ouverture demandée'
+										: 'À demander'
+						}
+					/>
+				}
+			>
+				<Box sx={grid}>
+					<InfoRow
+						label="Montant du crédit (70 %)"
+						icon={<Payment />}
+						value={money(
+							creditBalance?.reduce((sum, item) => sum + Number(item.montant_prevu), 0),
+							order.devise_proforma_fournisseur,
+						)}
+					/>
+					{credit && <InfoRow label="Comptable affecté" icon={<Person />} value={credit.comptable_name} />}
+					{credit && (
+						<InfoRow label="Demande d’ouverture" icon={<CalendarToday />} value={dateTime(credit.demande_le)} />
+					)}
+					{credit?.ouvert_le && (
+						<InfoRow label="Ouverture enregistrée" icon={<CheckCircle />} value={dateTime(credit.ouvert_le)} />
+					)}
+				</Box>
+				{!credit?.ouvert_le && (
+					<Typography variant="body2" color="text.secondary">
+						L’avance de 30 % peut être traitée sans attendre l’ouverture du crédit documentaire.
+					</Typography>
+				)}
+				{!credit &&
+					responsible &&
+					canManage &&
+					active &&
+					actionButton(
+						'Demander l’ouverture du crédit documentaire',
+						() =>
+							void run(
+								() => purchase({ id: order.id, data: { action: 'demander_ouverture_credit' } }).unwrap(),
+								'Demande d’ouverture transmise au comptable.',
+							),
+						true,
+						<Send />,
+					)}
+				{credit &&
+					!credit.ouvert_le &&
+					active &&
+					company?.role === 'Comptable' &&
+					userId != null &&
+					credit.comptable === userId && (
+						<CreditOpeningForm
+							key={order.id}
+							busy={busy}
+							onRegister={(data) =>
+								run(
+									() => purchase({ id: order.id, data }).unwrap(),
+									'Ouverture enregistrée. L’accusé est disponible pour la logistique.',
+								)
+							}
+						/>
+					)}
+				{credit?.accuse_ouverture_file && (
+					<Link href={credit.accuse_ouverture_file} target="_blank" rel="noopener noreferrer">
+						Télécharger l’accusé d’ouverture
+					</Link>
+				)}
+				{credit?.transmis_fournisseur_le ? (
+					<Alert severity="success">
+						Accusé transmis au fournisseur le {dateTime(credit.transmis_fournisseur_le)}.
+					</Alert>
+				) : (
+					credit?.accuse_ouverture_file &&
+					active &&
+					canManage &&
+					(responsible || creator) && (
+						<>
+							<Typography variant="body2">
+								Envoyez l’accusé au fournisseur, puis confirmez la transmission ici.
+							</Typography>
+							{actionButton(
+								'Confirmer la transmission au fournisseur',
+								() =>
+									void run(
+										() => purchase({ id: order.id, data: { action: 'confirmer_transmission_credit' } }).unwrap(),
+										'Transmission confirmée.',
+									),
+								true,
+								<Email />,
+							)}
+						</>
+					)
+				)}
+			</DetailCard>
+		);
 	const bank = order && (
 		<DetailCard
 			key="bank"
@@ -423,7 +543,17 @@ export default function SupplierPurchase({ session, company_id, id }: Logistique
 					icon={<Person />}
 				/>
 				<InfoRow label="Suivi bancaire" value={order.statut_banque_paiement} />
-				<InfoRow label="Traitement comptable" value={order.statut_traitement_paiement} />
+				<InfoRow
+					label="Traitement comptable"
+					value={
+						order.statut_traitement_paiement === 'Paiement effectué – Justificatif à joindre' &&
+						order.echeancier_paiement?.some(
+							(item) => item.justificatif_facultatif && item.statut_traitement === order.statut_traitement_paiement,
+						)
+							? 'Paiement effectué · À valider'
+							: order.statut_traitement_paiement
+					}
+				/>
 				<InfoRow label="État du paiement" value={order.statut_paiement} />
 			</Box>
 			{canEdit &&
@@ -849,6 +979,7 @@ export default function SupplierPurchase({ session, company_id, id }: Logistique
 										<SupplierPurchaseArticlesGrid lines={purchaseLines} currency={order.devise} />
 									)}
 									{['titre', 'paiement', 'solde'].includes(selectedStep) && bank}
+									{creditCard}
 									{selectedStep === 'production' && preparation}
 									{selectedStep === 'expedition' && shipping}
 									{selectedStep === 'transit' && transit}

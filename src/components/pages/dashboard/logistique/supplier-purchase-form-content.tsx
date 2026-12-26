@@ -308,6 +308,7 @@ export default function SupplierPurchaseFormContent({
 				existingTitleFile: !!order?.titre_importation_file,
 				managedReceipt,
 				maxPayment: Number(installment?.montant_prevu),
+				paymentProofOptional: installment?.justificatif_facultatif,
 			}),
 		),
 		onSubmit: async (values, { setFieldError }) => {
@@ -393,12 +394,12 @@ export default function SupplierPurchaseFormContent({
 							commentaire_paiement: values.commentaire_paiement,
 						},
 					}).unwrap();
-				else if (mode === 'justificatif')
-					await validatePayment({
-						id: id!,
-						data: payload({ echeance_id: echeanceId, swift_file: values.swift_file }) as FormData,
-					}).unwrap();
-				else if (mode === 'remarque')
+				else if (mode === 'justificatif') {
+					const data = new FormData();
+					data.append('echeance_id', String(echeanceId));
+					if (values.swift_file) data.append('swift_file', values.swift_file);
+					await validatePayment({ id: id!, data }).unwrap();
+				} else if (mode === 'remarque')
 					await addNote({
 						id: id!,
 						data: (() => {
@@ -616,7 +617,7 @@ export default function SupplierPurchaseFormContent({
 		titre_importation_file: 'Titre d’importation',
 		documents_originaux_file: 'Documents originaux',
 		justificatifs_file: mode === 'remarque' ? 'Fichier joint à la remarque' : 'Justificatif',
-		swift_file: 'Justificatif bancaire',
+		swift_file: installment?.justificatif_facultatif ? 'Justificatif bancaire (facultatif)' : 'Justificatif bancaire',
 	};
 	const items = requiredFileNames.map((field) => ({
 		field,
@@ -919,7 +920,9 @@ export default function SupplierPurchaseFormContent({
 									? 'Soumettre les modifications'
 									: mode === 'proforma' && !isCorrection
 										? 'Valider la proforma'
-										: 'Enregistrer'
+										: mode === 'justificatif' && installment?.justificatif_facultatif
+											? 'Valider le paiement'
+											: 'Enregistrer'
 							}
 							active={!disabled && (!['demande_paiement', 'paiement', 'justificatif'].includes(mode) || !!installment)}
 							loading={formik.isSubmitting}

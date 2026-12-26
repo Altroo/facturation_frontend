@@ -588,7 +588,13 @@ export default function SupplierPurchaseFormFields({
 		);
 	if (['demande_paiement', 'paiement', 'justificatif'].includes(mode))
 		sections.push(
-			<FormCard key="paiement" title={titles[mode]} icon={<Payment color="primary" />}>
+			<FormCard
+				key="paiement"
+				title={
+					mode === 'justificatif' && installment?.justificatif_facultatif ? 'Validation du paiement' : titles[mode]
+				}
+				icon={<Payment color="primary" />}
+			>
 				{isCorrection &&
 					full(
 						<CustomAutoCompleteSelect
@@ -656,7 +662,10 @@ export default function SupplierPurchaseFormFields({
 				{mode === 'justificatif' &&
 					full(
 						<Typography variant="body2">
-							Joignez le justificatif du paiement effectué. Le créateur du dossier sera prévenu après validation.
+							{installment?.justificatif_facultatif
+								? 'Pour cette remise documentaire, vous pouvez valider le paiement sans joindre de justificatif.'
+								: 'Joignez le justificatif du paiement effectué.'}{' '}
+							Le créateur du dossier sera prévenu après validation.
 						</Typography>,
 					)}
 			</FormCard>,

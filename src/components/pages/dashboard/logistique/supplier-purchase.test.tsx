@@ -104,7 +104,9 @@ const installment = {
 	paiement_valide_le: null,
 };
 const mockUnwrap = jest.fn();
-const mockPurchase = jest.fn(() => ({ unwrap: mockUnwrap }));
+const mockPurchase = jest.fn<{ unwrap: typeof mockUnwrap }, [{ id: number; data: FormData | Record<string, unknown> }]>(
+	() => ({ unwrap: mockUnwrap }),
+);
 const mockStartPayment = jest.fn(() => ({ unwrap: mockUnwrap }));
 const mockProofSent = jest.fn(() => ({ unwrap: mockUnwrap }));
 
@@ -278,5 +280,74 @@ describe('SupplierPurchase', () => {
 		render(<SupplierPurchase company_id={12} id={7} />);
 		expect(screen.queryByRole('button', { name: 'Modifier le dossier' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Clôturer le dossier' })).not.toBeInTheDocument();
+	});
+});
+
+describe('Documentary credit', () => {
+	const creditOrder = {
+		...order,
+		is_proforma_step_complete: true,
+		condition_achat: 'advance30_lc70',
+		workflow: workflow('paiement'),
+		echeancier_paiement: [
+			installment,
+			{ ...installment, id: 15, declencheur: 'scheduled', montant_prevu: '700', pourcentage: 70, demandee_le: null },
+		],
+	};
+	const credit = { comptable: 27, demande_le: '2026-12-26' };
+	it('sends a separate request for the balance, without requesting either payment', async () => {
+		(useGetLogistiqueQuery as jest.Mock).mockReturnValue({ data: creditOrder });
+		render(<SupplierPurchase company_id={12} id={7} />);
+		fireEvent.click(screen.getByRole('button', { name: 'Demander l’ouverture du crédit documentaire' }));
+		await waitFor(() =>
+			expect(mockPurchase).toHaveBeenCalledWith({ id: 7, data: { action: 'demander_ouverture_credit' } }),
+		);
+		expect(mockStartPayment).not.toHaveBeenCalled();
+	});
+	it('allows the assigned accountant to process the advance while opening requires a receipt', async () => {
+		(useGetUserCompaniesQuery as jest.Mock).mockReturnValue({ data: [{ id: 12, role: 'Comptable' }] });
+		(useGetLogistiqueQuery as jest.Mock).mockReturnValue({
+			data: { ...creditOrder, paiement_assigne_a: 27, credit_documentaire: credit },
+		});
+		render(<SupplierPurchase company_id={12} id={7} />);
+		expect(screen.getByRole('button', { name: 'Commencer le paiement' })).toBeEnabled();
+		const submit = screen.getByRole('button', { name: 'Enregistrer l’ouverture du crédit documentaire' });
+		fireEvent.click(submit);
+		expect(await screen.findByText(/Joignez l’accusé d’ouverture/)).toBeInTheDocument();
+		expect(mockPurchase).not.toHaveBeenCalled();
+		const file = new File(['%PDF-1.4'], 'ouverture.pdf', { type: 'application/pdf' });
+		fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [file] } });
+		fireEvent.click(submit);
+		await waitFor(() => expect(mockPurchase).toHaveBeenCalledTimes(1));
+		const body = mockPurchase.mock.calls[0][0].data as FormData;
+		expect(body.get('action')).toBe('enregistrer_ouverture_credit');
+		expect(body.get('accuse_ouverture_file')).toEqual(file);
+		expect(body.has('swift_file')).toBe(false);
+	});
+	it('keeps the opening task accessible after the advance step, independently of payment assignment', () => {
+		(useGetUserCompaniesQuery as jest.Mock).mockReturnValue({ data: [{ id: 12, role: 'Comptable' }] });
+		(useGetLogistiqueQuery as jest.Mock).mockReturnValue({
+			data: { ...creditOrder, workflow: workflow('production'), credit_documentaire: credit },
+		});
+		render(<SupplierPurchase company_id={12} id={7} />);
+		expect(screen.getByRole('button', { name: 'Enregistrer l’ouverture du crédit documentaire' })).toBeEnabled();
+	});
+	it('shows logistics the receipt and records the manual supplier handoff', async () => {
+		(useGetLogistiqueQuery as jest.Mock).mockReturnValue({
+			data: {
+				...creditOrder,
+				credit_documentaire: { ...credit, ouvert_le: '2026-12-26', accuse_ouverture_file: '/media/opening.pdf' },
+			},
+		});
+		render(<SupplierPurchase company_id={12} id={7} />);
+		expect(screen.getByRole('link', { name: 'Télécharger l’accusé d’ouverture' })).toHaveAttribute(
+			'href',
+			'/media/opening.pdf',
+		);
+		fireEvent.click(screen.getByRole('button', { name: 'Confirmer la transmission au fournisseur' }));
+		await waitFor(() =>
+			expect(mockPurchase).toHaveBeenCalledWith({ id: 7, data: { action: 'confirmer_transmission_credit' } }),
+		);
+		expect(mockProofSent).not.toHaveBeenCalled();
 	});
 });

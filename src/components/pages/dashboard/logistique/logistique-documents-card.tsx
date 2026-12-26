@@ -129,7 +129,7 @@ const AttachmentRow: FC<AttachmentRowProps> = ({ icon, title, subtitle, actions 
 	</Box>
 );
 
-const Header: FC<{ count: number }> = ({ count }) => {
+const Header: FC<{ count: number; title?: string }> = ({ count, title }) => {
 	const { t } = useLanguage();
 	const countLabel = `${count} ${count > 1 ? t.logistique.attachmentFiles : t.logistique.attachmentFile}`;
 
@@ -160,7 +160,7 @@ const Header: FC<{ count: number }> = ({ count }) => {
 				</Box>
 				<Box>
 					<Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
-						{t.logistique.attachmentsTitle}
+						{title ?? t.logistique.attachmentsTitle}
 					</Typography>
 					<Typography variant="body2" color="text.secondary">
 						{countLabel}
@@ -197,6 +197,7 @@ export function useLogisticsAttachments(order: LogistiqueOrder | undefined, step
 }
 
 export const LogistiqueDocumentsFormCard: FC<LogistiqueDocumentsFormCardProps> = ({
+	title,
 	items,
 	selectedField,
 	onSelectedFieldChangeAction,
@@ -253,7 +254,7 @@ export const LogistiqueDocumentsFormCard: FC<LogistiqueDocumentsFormCardProps> =
 	return (
 		<Card elevation={2} sx={{ borderRadius: 2, overflow: 'hidden' }}>
 			<CardContent sx={{ p: 0 }}>
-				<Header count={count} />
+				<Header count={count} title={title} />
 				<Divider />
 
 				<Stack spacing={2} sx={{ p: 3 }}>
