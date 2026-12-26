@@ -198,6 +198,7 @@ export type LogistiqueOrder = {
 	can_adopt_supplier_workflow?: boolean;
 	condition_achat?: string;
 	date_commande_client?: string | null;
+	date_debut_production?: string | null;
 	date_expedition_prevue?: string | null;
 	production_confirmee_le?: string | null;
 	date_expedition_reelle?: string | null;

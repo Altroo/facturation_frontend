@@ -2795,6 +2795,7 @@ describe('supplierPurchaseSchemas', () => {
 		montant_titre_importation: '',
 		devise_titre_importation: '',
 		date_titre_importation: '',
+		date_debut_production: '',
 		date_expedition_prevue: '',
 		date_expedition_reelle: '',
 		date_arrivee_maroc: '',
@@ -2914,6 +2915,36 @@ describe('supplierPurchaseSchemas', () => {
 			await expect(validate(mode, { ...emptyValues(), ...changes }, context)).resolves.toBeUndefined();
 		},
 	);
+
+	it('requires a real production date on confirmation and correction, and allows same-day shipping', async () => {
+		const plan = { ...emptyValues(), date_expedition_prevue: past };
+		await expect(validate('production', { ...plan, confirmer_production: true })).rejects.toMatchObject({
+			inner: [expect.objectContaining({ path: 'date_debut_production' })],
+		});
+		await expect(validate('production', plan, { productionConfirmed: true })).rejects.toMatchObject({
+			inner: [expect.objectContaining({ path: 'date_debut_production' })],
+		});
+		await expect(
+			validate('production', { ...plan, confirmer_production: true, date_debut_production: past }),
+		).resolves.toBeUndefined();
+	});
+	it.each([
+		['production', '2020-01-16', past, '', 'date_expedition_prevue'],
+		['production', '2999-01-01', '2999-01-02', '', 'date_debut_production'],
+		['production', past, past, '2020-01-14', 'date_debut_production'],
+		['expedition', past, past, '2020-01-14', 'date_expedition_reelle'],
+	] as const)('rejects incorrect chronology on %s for %s, %s and %s', async (mode, start, plan, actual, path) => {
+		await expect(
+			validate(mode, {
+				...emptyValues(),
+				date_debut_production: start,
+				date_expedition_prevue: plan,
+				date_expedition_reelle: actual,
+			}),
+		).rejects.toMatchObject({
+			inner: [expect.objectContaining({ path })],
+		});
+	});
 
 	it('only reports the missing dossier fields in French after Formik normalization', async () => {
 		await expect(validate('dossier', emptyValues())).rejects.toMatchObject({

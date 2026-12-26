@@ -368,6 +368,12 @@ export default function SupplierPurchaseFormFields({
 	if (mode === 'production')
 		sections.push(
 			<FormCard key="production" title="Préparation fournisseur" icon={<LocalShipping color="primary" />}>
+				{date(
+					'date_debut_production',
+					'Date de début de production',
+					!!order?.production_confirmee_le || formik.values.confirmer_production,
+					'Date réelle communiquée par le fournisseur.',
+				)}
 				{date('date_expedition_prevue', 'Date d’expédition prévue', true, 'Date annoncée par le fournisseur.')}
 				{!order?.production_confirmee_le &&
 					checkbox('confirmer_production', 'Le fournisseur a confirmé le début de production')}

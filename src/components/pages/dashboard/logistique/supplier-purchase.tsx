@@ -601,12 +601,31 @@ export default function SupplierPurchase({ session, company_id, id }: Logistique
 		<DetailCard key="preparation" title="Préparation fournisseur" icon={<LocalShipping color="primary" />}>
 			<Box sx={grid}>
 				<InfoRow
-					label="Début de production confirmé"
-					value={date(order.production_confirmee_le)}
-					icon={<CheckCircle />}
+					label="Date de début de production"
+					value={order.date_debut_production ? date(order.date_debut_production) : 'Non renseignée'}
+					icon={<CalendarToday />}
 				/>
 				<InfoRow label="Date d’expédition prévue" value={date(order.date_expedition_prevue)} icon={<CalendarToday />} />
 			</Box>
+			{order.production_confirmee_le && (
+				<Typography variant="body2" color="text.secondary">
+					Confirmation enregistrée dans l’application le {dateTime(order.production_confirmee_le)}.
+				</Typography>
+			)}
+			{order.production_confirmee_le &&
+				!order.date_debut_production &&
+				active &&
+				canManage &&
+				!isCurrentStep &&
+				!order.change_requests?.some(
+					(request) =>
+						request.etape === 'production' &&
+						(request.statut === 'approved' || (request.statut === 'pending' && request.has_proposal)),
+				) && (
+					<Alert severity="info">
+						Pour renseigner la date réelle de début de production, cliquez sur « Proposer une modification ».
+					</Alert>
+				)}
 			{order.echeancier_paiement
 				?.filter((item) => item.declencheur === 'advance' && item.paiement_valide_le)
 				.map((item) => (

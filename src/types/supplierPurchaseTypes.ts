@@ -95,6 +95,7 @@ export type PurchaseFormValues = {
 	montant_titre_importation: string;
 	devise_titre_importation: string;
 	date_titre_importation: string;
+	date_debut_production: string;
 	date_expedition_prevue: string;
 	date_expedition_reelle: string;
 	date_arrivee_maroc: string;
@@ -140,6 +141,7 @@ export type SupplierPurchaseSchemaContext = {
 	managedReceipt?: boolean;
 	maxPayment?: number;
 	paymentProofOptional?: boolean;
+	productionConfirmed?: boolean;
 };
 
 export type SupplierPurchaseFormContentProps = LogistiqueFormProps & {

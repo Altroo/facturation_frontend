@@ -124,6 +124,28 @@ beforeEach(() => {
 });
 
 describe('SupplierPurchase', () => {
+	it('keeps the confirmation timestamp separate from an unknown or corrected production date', () => {
+		window.history.replaceState(null, '', '/dashboard/logistique/7?company_id=12&etape=production');
+		const production = {
+			...order,
+			workflow: workflow('expedition'),
+			date_expedition_prevue: '2026-12-22',
+			production_confirmee_le: '2026-12-25T13:20:00Z',
+		};
+		(useGetLogistiqueQuery as jest.Mock).mockReturnValue({ data: production });
+		const view = render(<SupplierPurchase company_id={12} id={7} />);
+		expect(screen.getByText('Non renseignée')).toBeInTheDocument();
+		expect(screen.getByText(/Confirmation enregistrée dans l’application le/)).toBeInTheDocument();
+		expect(screen.getByText('22/12/2026')).toBeInTheDocument();
+		expect(screen.getByText(/Pour renseigner la date réelle/)).toBeInTheDocument();
+		(useGetLogistiqueQuery as jest.Mock).mockReturnValue({
+			data: { ...production, date_debut_production: '2026-12-20' },
+		});
+		view.rerender(<SupplierPurchase company_id={12} id={7} />);
+		expect(screen.getByText('20/12/2026')).toBeInTheDocument();
+		expect(screen.queryByText(/Pour renseigner la date réelle/)).not.toBeInTheDocument();
+		window.history.replaceState(null, '', '/');
+	});
 	it('places cancellation in the compact top action group and keeps confirmation required', () => {
 		(useGetUserCompaniesQuery as jest.Mock).mockReturnValue({
 			data: [{ id: 12, role: 'Logistique', can_change_document_status: true }],

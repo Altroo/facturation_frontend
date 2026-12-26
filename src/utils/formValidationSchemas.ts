@@ -965,6 +965,7 @@ const formShape = z.object({
 	montant_titre_importation: z.string().default(''),
 	devise_titre_importation: z.string().default(''),
 	date_titre_importation: z.string().default(''),
+	date_debut_production: z.string().default(''),
 	date_expedition_prevue: z.string().default(''),
 	date_expedition_reelle: z.string().default(''),
 	date_arrivee_maroc: z.string().default(''),
@@ -1166,9 +1167,28 @@ export const getSupplierPurchaseSchema = (mode: PurchaseFormMode, context: Suppl
 			if (!values.titre_importation_file && !context.existingTitleFile)
 				issue(['titre_importation_file'], 'Joignez le titre d’importation.');
 		} else if (mode === 'production') {
+			date('date_debut_production', values.confirmer_production || context.productionConfirmed, true);
 			date('date_expedition_prevue', true);
+			if (
+				values.date_debut_production &&
+				values.date_expedition_prevue &&
+				values.date_expedition_prevue < values.date_debut_production
+			)
+				issue(['date_expedition_prevue'], 'La date d’expédition prévue ne peut pas précéder le début de production.');
+			if (
+				values.date_debut_production &&
+				values.date_expedition_reelle &&
+				values.date_expedition_reelle < values.date_debut_production
+			)
+				issue(['date_debut_production'], 'Le début de production ne peut pas être postérieur à l’expédition réelle.');
 		} else if (mode === 'expedition') {
 			date('date_expedition_reelle', true, true);
+			if (
+				values.date_debut_production &&
+				values.date_expedition_reelle &&
+				values.date_expedition_reelle < values.date_debut_production
+			)
+				issue(['date_expedition_reelle'], 'La date réelle d’expédition ne peut pas précéder le début de production.');
 			text('transport', 100);
 		} else if (mode === 'transit') {
 			date('date_arrivee_maroc', false, true);

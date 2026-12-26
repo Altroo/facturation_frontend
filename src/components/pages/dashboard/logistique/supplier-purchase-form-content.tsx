@@ -221,6 +221,7 @@ export default function SupplierPurchaseFormContent({
 		),
 		devise_titre_importation: order?.date_titre_importation ? order.devise_titre_importation || 'EUR' : 'EUR',
 		date_titre_importation: order?.date_titre_importation ?? '',
+		date_debut_production: order?.date_debut_production ?? '',
 		date_expedition_prevue: order?.date_expedition_prevue ?? '',
 		confirmer_production: false,
 		date_expedition_reelle: order?.date_expedition_reelle ?? '',
@@ -308,6 +309,7 @@ export default function SupplierPurchaseFormContent({
 				existingTitleFile: !!order?.titre_importation_file,
 				managedReceipt,
 				maxPayment: Number(installment?.montant_prevu),
+				productionConfirmed: !!order?.production_confirmee_le,
 				paymentProofOptional: installment?.justificatif_facultatif,
 			}),
 		),
@@ -469,6 +471,7 @@ export default function SupplierPurchaseFormContent({
 					else if (mode === 'production')
 						data = {
 							action: 'progression',
+							date_debut_production: values.date_debut_production || null,
 							date_expedition_prevue: values.date_expedition_prevue,
 							confirmer_production: values.confirmer_production,
 							remarque: values.remarque,
