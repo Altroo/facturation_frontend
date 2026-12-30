@@ -67,6 +67,7 @@ export type CompanyDocumentData = TotalsFields &
 		client_name?: string | null;
 		mode_paiement_name?: string | null;
 		livre_par_name?: string | null;
+		titre?: string;
 		remarque?: string | null;
 		termes_paiement?: string | null;
 		fournisseur?: string | null;
@@ -164,6 +165,7 @@ export interface BaseDocumentData {
 	id?: number;
 	client: number | null;
 	mode_paiement: number | null;
+	titre?: string;
 	remarque: string | null;
 	fournisseur?: string | null;
 	fournisseur_email?: string | null;
@@ -226,6 +228,7 @@ export interface BaseDocumentFormSchema {
 	year_part: string;
 	client: number | null;
 	mode_paiement: number | null;
+	titre?: string;
 	remarque: string | null;
 	fournisseur?: string | null;
 	fournisseur_email?: string | null;
@@ -594,6 +597,7 @@ export type FactureAvoirFormValues = {
 	mode_paiement: number | null;
 	motif_avoir: FactureAvoirMotif | '';
 	numero_bon_commande_client: string;
+	titre: string;
 	remarque: string;
 	fournisseur: string;
 	fournisseur_email: string;

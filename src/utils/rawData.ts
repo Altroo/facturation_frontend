@@ -402,9 +402,12 @@ export const PURCHASE_CONDITIONS = [
 	['shipment100', 'Paiement après l’expédition'],
 ] as const;
 
+export const DOCUMENT_TITLE_MAX_LENGTH = 255;
+
 // Only reviewed writing fields get AI. Unknown fields stay unchanged by default.
 export const aiWritingFields = new Set([
 	'designation',
+	'titre',
 	'remarque',
 	'description',
 	'nature_marchandise',

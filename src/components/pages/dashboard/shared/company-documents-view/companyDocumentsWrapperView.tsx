@@ -402,7 +402,8 @@ const CompanyDocumentsWrapperView = <TData extends CompanyDocumentData>({
 
 	const totals = computeTotals(rawData, articlesData);
 
-	const getLineArticle = (row: { article?: unknown }) => articlesData?.find((article) => article.id === toNumber(row.article, NaN));
+	const getLineArticle = (row: { article?: unknown }) =>
+		articlesData?.find((article) => article.id === toNumber(row.article, NaN));
 	const coverageLabels: Record<string, string> = {
 		disponible: 'Disponible',
 		couvert_par_stock_entrant: 'Couvert par stock entrant',
@@ -410,8 +411,10 @@ const CompanyDocumentsWrapperView = <TData extends CompanyDocumentData>({
 		not_managed: 'Non géré',
 	};
 	const coverageLabel = (status?: string) => coverageLabels[status ?? 'not_managed'] ?? coverageLabels.not_managed;
-	const linePrice = (value: unknown, currency: string | null | undefined) => formatNumberWithSpaces(toNumber(value, 0), 2) + ' ' + (currency || 'MAD');
-	const lineQuantity = (row: { article?: unknown; quantity?: unknown }) => [String(row.quantity ?? 1), getLineArticle(row)?.unite_name].filter(Boolean).join(' ');
+	const linePrice = (value: unknown, currency: string | null | undefined) =>
+		formatNumberWithSpaces(toNumber(value, 0), 2) + ' ' + (currency || 'MAD');
+	const lineQuantity = (row: { article?: unknown; quantity?: unknown }) =>
+		[String(row.quantity ?? 1), getLineArticle(row)?.unite_name].filter(Boolean).join(' ');
 	const lineDiscount = (row: { remise?: unknown; remise_type?: unknown }) => {
 		const value = toNumber(row.remise, 0);
 		return value > 0 ? value + (row.remise_type === 'Pourcentage' ? '%' : ' MAD') : '-';
@@ -615,9 +618,7 @@ const CompanyDocumentsWrapperView = <TData extends CompanyDocumentData>({
 				const value = lineQuantity(params.row);
 				return (
 					<Box sx={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center' }}>
-						<Typography variant="body2">
-							{value}
-						</Typography>
+						<Typography variant="body2">{value}</Typography>
 					</Box>
 				);
 			},
@@ -661,7 +662,8 @@ const CompanyDocumentsWrapperView = <TData extends CompanyDocumentData>({
 		},
 		{
 			field: 'taxes',
-			valueFormatter: (_value: unknown, row: DocumentExportLine) => formatNumberWithSpaces(toNumber(getLineArticle(row)?.tva, 0), 1) + '%',
+			valueFormatter: (_value: unknown, row: DocumentExportLine) =>
+				formatNumberWithSpaces(toNumber(getLineArticle(row)?.tva, 0), 1) + '%',
 			headerName: t.documentForm.colTaxes,
 			flex: 0.8,
 			minWidth: 90,
@@ -684,7 +686,8 @@ const CompanyDocumentsWrapperView = <TData extends CompanyDocumentData>({
 		},
 		{
 			field: 'montant',
-			valueFormatter: (_value: unknown, row: DocumentExportLine) => linePrice(toNumber(row.prix_vente, 0) * toNumber(row.quantity, 1), row.devise_prix_vente),
+			valueFormatter: (_value: unknown, row: DocumentExportLine) =>
+				linePrice(toNumber(row.prix_vente, 0) * toNumber(row.quantity, 1), row.devise_prix_vente),
 			headerName: t.documentForm.colMontant,
 			flex: 1,
 			minWidth: 120,
@@ -1057,6 +1060,14 @@ const CompanyDocumentsWrapperView = <TData extends CompanyDocumentData>({
 											label={t.documentView.remiseAppliedLabel}
 											value={`${toNumber(rawData?.remise, 0)}${rawData?.remise_type === 'Pourcentage' ? '%' : ' MAD'}`}
 										/>
+									</CardContent>
+								</Card>
+							)}
+
+							{rawData?.titre && (
+								<Card elevation={2} sx={{ borderRadius: 2 }}>
+									<CardContent sx={{ p: 3 }}>
+										<InfoRow icon={<NotesIcon />} label={t.documentView.titreLabel} value={rawData.titre} />
 									</CardContent>
 								</Card>
 							)}

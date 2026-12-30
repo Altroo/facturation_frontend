@@ -1465,6 +1465,7 @@ export type TranslationDictionary = {
 		removeGlobalRemise: string;
 		remiseApplied: string;
 		remarqueSection: string;
+		titreLabel: string;
 		remarqueLabel: string;
 		addArticlesBtn: string;
 		addArticleBtn: string;
@@ -1535,6 +1536,7 @@ export type TranslationDictionary = {
 		remiseGlobaleSection: string;
 		remiseAppliedLabel: string;
 		remarqueSection: string;
+		titreLabel: string;
 		remarqueLabel: string;
 		systemInfoSection: string;
 		createdByLabel: string;

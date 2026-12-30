@@ -1,5 +1,6 @@
 'use client';
 
+import DocumentTextCard from './documentTextCard';
 import {
 	formatLocalDate,
 	getCompanyDocumentLabelForKey,
@@ -68,7 +69,7 @@ import { useAppSelector, useLanguage, useToast } from '@/utils/hooks';
 import type { DropDownType } from '@/types/accountTypes';
 import CustomAutoCompleteSelect from '@/components/formikElements/customAutoCompleteSelect/customAutoCompleteSelect';
 import { useGetArticlesListQuery } from '@/store/services/article';
-import { bonDeLivraisonStatusItemsList, devisFactureStatusItemsList } from '@/utils/rawData';
+import { bonDeLivraisonStatusItemsList, devisFactureStatusItemsList, DOCUMENT_TITLE_MAX_LENGTH } from '@/utils/rawData';
 import {
 	useAddLivreParMutation,
 	useAddModePaiementMutation,
@@ -265,6 +266,7 @@ const CompanyDocumentFormContent = <TDocument extends DocumentListClass = Docume
 				date_echeance: isEditMode ? (rawData?.date_echeance ?? null) : null,
 				numero_demande_prix_client: isEditMode ? (devisData?.numero_demande_prix_client ?? null) : null,
 				mode_paiement: isEditMode ? (rawData?.mode_paiement ?? null) : null,
+				titre: isEditMode ? (rawData?.titre ?? '') : '',
 				remarque: isEditMode ? (rawData?.remarque ?? null) : null,
 				fournisseur: isEditMode ? (rawData?.fournisseur ?? '') : '',
 				fournisseur_email: isEditMode ? (rawData?.fournisseur_email ?? '') : '',
@@ -286,6 +288,7 @@ const CompanyDocumentFormContent = <TDocument extends DocumentListClass = Docume
 				fournisseur: isEditMode ? (factureData?.fournisseur ?? '') : '',
 				fournisseur_email: isEditMode ? (factureData?.fournisseur_email ?? '') : '',
 				mode_paiement: isEditMode ? (rawData?.mode_paiement ?? null) : null,
+				titre: isEditMode ? (rawData?.titre ?? '') : '',
 				remarque: isEditMode ? (rawData?.remarque ?? null) : null,
 				remise_type: isEditMode ? rawData?.remise_type : undefined,
 				remise: isEditMode ? rawData?.remise : undefined,
@@ -303,6 +306,7 @@ const CompanyDocumentFormContent = <TDocument extends DocumentListClass = Docume
 				numero_bon_commande_client: isEditMode ? (factureData?.numero_bon_commande_client ?? null) : null,
 				mode_paiement: isEditMode ? (rawData?.mode_paiement ?? null) : null,
 				livre_par: isEditMode ? (bonDeLivraisonData?.livre_par ?? null) : null,
+				titre: isEditMode ? (rawData?.titre ?? '') : '',
 				remarque: isEditMode ? (rawData?.remarque ?? null) : null,
 				fournisseur: isEditMode ? (rawData?.fournisseur ?? '') : '',
 				fournisseur_email: isEditMode ? (rawData?.fournisseur_email ?? '') : '',
@@ -913,6 +917,7 @@ const CompanyDocumentFormContent = <TDocument extends DocumentListClass = Docume
 		fournisseur_email: t.logistique.fieldSupplierEmail,
 		mode_paiement: t.documentForm.fieldModePaiementLabel,
 		livre_par: t.documentForm.fieldLivreurLabel,
+		titre: t.documentForm.titreLabel,
 		remarque: t.documentForm.fieldRemarqueLabel,
 		remise_type: t.documentForm.fieldTypeRemiseLabel,
 		remise: t.documentForm.fieldRemiseLabel,
@@ -1634,47 +1639,24 @@ const CompanyDocumentFormContent = <TDocument extends DocumentListClass = Docume
 								</Card>
 							)}
 
-							{/* Remark */}
+							<DocumentTextCard
+								field="titre"
+								label={t.documentForm.titreLabel}
+								value={formik.values.titre ?? ''}
+								onChange={formik.handleChange('titre')}
+								onBlur={formik.handleBlur('titre')}
+								error={formik.touched.titre ? formik.errors.titre : undefined}
+								maxLength={DOCUMENT_TITLE_MAX_LENGTH}
+							/>
 							{!isNectarCompany && (
-								<Card elevation={2} sx={{ borderRadius: 2 }}>
-									<CardContent sx={{ p: 3 }}>
-										<Stack
-											direction="row"
-											spacing={2}
-											sx={{
-												alignItems: 'center',
-												mb: 2,
-											}}
-										>
-											<NotesIcon color="primary" />
-											<Typography
-												variant="h6"
-												sx={{
-													fontWeight: 700,
-												}}
-											>
-												Remarque
-											</Typography>
-										</Stack>
-										<Divider sx={{ mb: { xs: 1.5, md: 2 } }} />
-										<Stack spacing={2.5}>
-											<CustomTextInput
-												id="remarque"
-												type="textarea"
-												label={t.documentForm.remarqueLabel}
-												value={formik.values.remarque || ''}
-												onChange={formik.handleChange('remarque')}
-												onBlur={formik.handleBlur('remarque')}
-												error={formik.touched.remarque && Boolean(formik.errors.remarque)}
-												helperText={formik.touched.remarque ? formik.errors.remarque : ''}
-												fullWidth
-												size="small"
-												theme={inputFieldTheme}
-												startIcon={<NotesIcon fontSize="small" color="action" />}
-											/>
-										</Stack>
-									</CardContent>
-								</Card>
+								<DocumentTextCard
+									field="remarque"
+									label={t.documentForm.remarqueLabel}
+									value={formik.values.remarque ?? ''}
+									onChange={formik.handleChange('remarque')}
+									onBlur={formik.handleBlur('remarque')}
+									error={formik.touched.remarque ? formik.errors.remarque : undefined}
+								/>
 							)}
 
 							{extraSections}

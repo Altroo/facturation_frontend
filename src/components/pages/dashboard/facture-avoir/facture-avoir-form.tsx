@@ -33,7 +33,6 @@ import {
 	Edit as EditIcon,
 	Email as EmailIcon,
 	LocalShipping as LocalShippingIcon,
-	Notes as NotesIcon,
 	Numbers as NumbersIcon,
 	Payment as PaymentIcon,
 	Person as PersonIcon,
@@ -56,6 +55,8 @@ import GlobalRemiseModal from '@/components/shared/globalRemiseModal/globalRemis
 import FactureDevisTotalsCard from '@/components/shared/factureDevistotalCard/factureDevisTotalsCard';
 import PrimaryLoadingButton from '@/components/htmlElements/buttons/primaryLoadingButton/primaryLoadingButton';
 import ApiProgress from '@/components/formikElements/apiLoading/apiProgress/apiProgress';
+import DocumentTextCard from '@/components/pages/dashboard/shared/company-documents-form/documentTextCard';
+import { DOCUMENT_TITLE_MAX_LENGTH } from '@/utils/rawData';
 import CustomTextInput from '@/components/formikElements/customTextInput/customTextInput';
 import CustomAutoCompleteSelect from '@/components/formikElements/customAutoCompleteSelect/customAutoCompleteSelect';
 import CustomDropDownSelect from '@/components/formikElements/customDropDownSelect/customDropDownSelect';
@@ -213,6 +214,7 @@ const FormikContent: FC<FormikContentProps> = ({ token, company_id, id, isEditMo
 			motif_avoir: (rawData?.motif_avoir as FactureAvoirMotif | undefined) ?? '',
 			numero_bon_commande_client:
 				rawData?.numero_bon_commande_client ?? initialPrefillData?.numero_bon_commande_client ?? '',
+			titre: rawData?.titre ?? initialPrefillData?.titre ?? '',
 			remarque: rawData?.remarque ?? '',
 			fournisseur: rawData?.fournisseur ?? initialPrefillData?.fournisseur ?? '',
 			fournisseur_email: rawData?.fournisseur_email ?? initialPrefillData?.fournisseur_email ?? '',
@@ -250,6 +252,7 @@ const FormikContent: FC<FormikContentProps> = ({ token, company_id, id, isEditMo
 						mode_paiement: values.mode_paiement,
 						motif_avoir: values.motif_avoir,
 						numero_bon_commande_client: values.numero_bon_commande_client || null,
+						titre: values.titre.trim(),
 						remarque: values.remarque || null,
 						fournisseur: values.fournisseur || '',
 						fournisseur_email: values.fournisseur_email || '',
@@ -328,6 +331,7 @@ const FormikContent: FC<FormikContentProps> = ({ token, company_id, id, isEditMo
 				remise_type: data.remise_type ?? '',
 				remise: Number(data.remise ?? 0),
 				devise: data.devise ?? prev.devise,
+				titre: prev.titre || data.titre || '',
 				fournisseur: data.fournisseur ?? '',
 				fournisseur_email: data.fournisseur_email ?? '',
 				lignes: ((data.lignes ?? []) as DeviFactureLineFormValues[]).map((line) => ({
@@ -834,30 +838,24 @@ const FormikContent: FC<FormikContentProps> = ({ token, company_id, id, isEditMo
 							</CardContent>
 						</Card>
 
-						<Card elevation={2} sx={{ borderRadius: 2 }}>
-							<CardContent sx={{ p: 3 }}>
-								<Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 2 }}>
-									<NotesIcon color="primary" />
-									<Typography variant="h6" sx={{ fontWeight: 700 }}>
-										Remarque
-									</Typography>
-								</Stack>
-								<Divider sx={{ mb: { xs: 1.5, md: 2 } }} />
-								<CustomTextInput
-									id="remarque"
-									type="textarea"
-									label={t.documentForm.remarqueLabel}
-									value={formik.values.remarque || ''}
-									onChange={formik.handleChange('remarque')}
-									onBlur={formik.handleBlur('remarque')}
-									fullWidth
-									size="small"
-									theme={inputFieldTheme}
-									startIcon={<NotesIcon fontSize="small" color="action" />}
-									disabled={isLocked}
-								/>
-							</CardContent>
-						</Card>
+						<DocumentTextCard
+							field="titre"
+							label={t.documentForm.titreLabel}
+							value={formik.values.titre ?? ''}
+							onChange={formik.handleChange('titre')}
+							onBlur={formik.handleBlur('titre')}
+							error={formik.touched.titre ? formik.errors.titre : undefined}
+							maxLength={DOCUMENT_TITLE_MAX_LENGTH}
+							disabled={isLocked}
+						/>
+						<DocumentTextCard
+							field="remarque"
+							label={t.documentForm.remarqueLabel}
+							value={formik.values.remarque ?? ''}
+							onChange={formik.handleChange('remarque')}
+							onBlur={formik.handleBlur('remarque')}
+							disabled={isLocked}
+						/>
 
 						{isEditMode && (
 							<Card elevation={2} sx={{ borderRadius: 2 }}>

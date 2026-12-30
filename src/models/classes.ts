@@ -240,6 +240,7 @@ export class DeviClass {
 		public lignes: Array<DeviFactureLivraisonLineClass>,
 		public fournisseur?: string | null,
 		public fournisseur_email?: string | null,
+		public titre?: string,
 	) {}
 }
 
@@ -284,6 +285,7 @@ export class FactureClass {
 		public readonly source_proforma_numero?: string | null,
 		public readonly converted_facture_client?: number | null,
 		public readonly converted_facture_client_numero?: string | null,
+		public titre?: string,
 	) {}
 }
 
@@ -320,6 +322,7 @@ export class FactureAvoirClass {
 		public lignes: Array<DeviFactureLivraisonLineClass>,
 		public fournisseur?: string | null,
 		public fournisseur_email?: string | null,
+		public titre?: string,
 	) {}
 }
 
@@ -355,6 +358,7 @@ export class BonDeLivraisonClass {
 		public fournisseur_email?: string | null,
 		public readonly source_facture_client?: number | null,
 		public readonly source_facture_client_numero?: string | null,
+		public titre?: string,
 	) {}
 }
 
