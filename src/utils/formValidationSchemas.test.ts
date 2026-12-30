@@ -1,6 +1,7 @@
 import { prepareDataForValidation } from 'formik';
 import { toFormikValidationSchema } from 'zod-formik-adapter';
 import {
+	creditOpeningSchema,
 	getSupplierPurchaseSchema,
 	logistiqueSupplierSchema,
 	loginSchema,
@@ -3023,4 +3024,13 @@ it.each([undefined, null, ''])('requires an article brand (%s)', (marque) => {
 	});
 	expect(result.success).toBe(false);
 	if (!result.success) expect(result.error.issues.map((entry) => entry.path)).toContainEqual(['marque']);
+});
+
+it('accepts a 20 MB logistics attachment and rejects an extra byte', () => {
+	const file = new File(['%PDF-1.4'], 'receipt.pdf', { type: 'application/pdf' });
+	Object.defineProperty(file, 'size', { value: 20 * 1024 * 1024, configurable: true });
+	expect(creditOpeningSchema.safeParse({ accuse_ouverture_file: file }).success).toBe(true);
+	Object.defineProperty(file, 'size', { value: file.size + 1 });
+	const result = creditOpeningSchema.safeParse({ accuse_ouverture_file: file });
+	expect(result.error?.issues[0]?.message).toBe('Le fichier ne doit pas dépasser 20 Mo.');
 });

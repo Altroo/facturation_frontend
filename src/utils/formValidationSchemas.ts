@@ -913,7 +913,7 @@ const documentFile = z
 	.custom<File>(isFile, {
 		error: 'Choisissez un fichier.',
 	})
-	.refine((file) => !isFile(file) || file.size <= 10 * 1024 * 1024, { error: 'Le fichier ne doit pas dépasser 10 Mo.' })
+	.refine((file) => !isFile(file) || file.size <= 20 * 1024 * 1024, { error: 'Le fichier ne doit pas dépasser 20 Mo.' })
 	.refine((file) => !isFile(file) || /\.(pdf|docx?|xlsx?|png|jpe?g)$/i.test(file.name), {
 		error: 'Utilisez un fichier PDF, Word, Excel, JPG ou PNG.',
 	})

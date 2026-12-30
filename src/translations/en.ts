@@ -989,7 +989,7 @@ export const en: TranslationDictionary = {
 		attachmentLabel: 'Label',
 		chooseFiles: 'Choose files',
 		dropFiles: 'Drop files here',
-		fileHint: 'PDF, images, contracts and documents',
+		fileHint: 'PDF, images, contracts and documents · 20 MB maximum per file',
 		noAttachments: 'No attachments',
 		attachmentFile: 'file',
 		attachmentFiles: 'files',
